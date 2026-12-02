@@ -97,3 +97,10 @@ Les écrans et actions respectent les permissions du backend :
 Les sources de la charte (police DM Sans) sont conservées dans
 `SYSTEM_DESIGN/`. Les couleurs et espacements sont centralisés dans
 `src/styles/tokens.css`.
+
+## Documentation
+
+- [`docs/DONNEES_DEMO.md`](docs/DONNEES_DEMO.md) — comptes, catalogue,
+  équipements, consommables et mouvements du jeu de démonstration.
+- [`docs/GUIDE_UTILISATION.md`](docs/GUIDE_UTILISATION.md) — guide pas à pas
+  de chaque cas d'usage, du référentiel au diagnostic des retours.

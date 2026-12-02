@@ -409,12 +409,18 @@ export function RetoursPage() {
                   <option value="">Sélectionner une pièce…</option>
                   <SelectOptions
                     options={
-                      consommablesQuery.data?.results.map((consommable) => ({
-                        value: consommable.id,
-                        label: `${consommable.code_barre_lot || `Pièce #${consommable.id}`} · ${
-                          consommable.statut_display
-                        }`,
-                      })) ?? []
+                      consommablesQuery.data?.results
+                        .filter(
+                          (consommable) =>
+                            consommable.statut === "DOTE" ||
+                            consommable.statut === "INSTALLE",
+                        )
+                        .map((consommable) => ({
+                          value: consommable.id,
+                          label: `${consommable.code_barre_lot || `Pièce #${consommable.id}`} · ${
+                            consommable.statut_display
+                          }`,
+                        })) ?? []
                     }
                   />
                 </Select>

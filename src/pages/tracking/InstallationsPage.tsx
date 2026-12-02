@@ -54,14 +54,15 @@ export function InstallationsPage() {
   });
 
   const consommablesQuery = useQuery({
-    queryKey: queryKeys.consommables({ picker: true, statut: "EN_STOCK" }),
-    queryFn: () => consommablesApi.list({ statut: "EN_STOCK", page_size: 100 }),
+    queryKey: queryKeys.consommables({ picker: true, statut: "DOTE" }),
+    queryFn: () => consommablesApi.list({ statut: "DOTE", page_size: 100 }),
     enabled: modalOpen,
   });
 
   const investissementsQuery = useQuery({
     queryKey: queryKeys.investissements({ picker: true, installation: true }),
-    queryFn: () => investissementsApi.list({ page_size: 100 }),
+    queryFn: () =>
+      investissementsApi.list({ statut: "AFFECTE", page_size: 100 }),
     enabled: modalOpen,
   });
 
@@ -70,7 +71,7 @@ export function InstallationsPage() {
     onSuccess: async () => {
       toast.success(
         "Consommable installé",
-        "L'installation a été enregistrée et le stock a été décrémenté.",
+        "Le consommable est désormais monté sur l'équipement.",
       );
       setModalOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["tracking"] });
@@ -303,7 +304,7 @@ export function InstallationsPage() {
           )}
           <div className="stack">
             <Field
-              label="Consommable en stock"
+              label="Consommable doté"
               htmlFor="consommable"
               required
               error={errors.consommable_id}
