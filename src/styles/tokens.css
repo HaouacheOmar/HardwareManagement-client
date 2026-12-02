@@ -1,0 +1,51 @@
+:root {
+  /* Couleur principale de la charte : bleu #074589, fond blanc. */
+  --primary: #074589;
+  --primary-dark: #053469;
+  --primary-darker: #03264e;
+  --primary-soft: #e8f0f9;
+  --primary-softer: #f3f7fc;
+  --primary-contrast: #ffffff;
+
+  --accent: #0f6fc5;
+  --accent-soft: #e6f2fd;
+
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --text: #0f1f33;
+  --text-secondary: #44566c;
+  --text-muted: #76869b;
+  --border: #e3e9f1;
+  --border-strong: #cbd6e4;
+
+  --success: #0f8a5f;
+  --success-soft: #e7f6ef;
+  --warning: #b45309;
+  --warning-soft: #fdf3e4;
+  --danger: #c62828;
+  --danger-soft: #fdecec;
+  --info: #0b6bcb;
+  --info-soft: #e8f2fd;
+  --violet: #5b4b9e;
+  --violet-soft: #efecfb;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 31, 51, 0.06);
+  --shadow-sm: 0 4px 14px rgba(15, 31, 51, 0.05);
+  --shadow-md: 0 14px 34px rgba(7, 69, 137, 0.09);
+  --shadow-lg: 0 30px 70px rgba(7, 69, 137, 0.16);
+
+  --font-sans: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --sidebar-width: 272px;
+  --topbar-height: 76px;
+
+  --transition: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
