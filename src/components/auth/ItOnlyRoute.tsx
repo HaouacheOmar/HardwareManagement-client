@@ -13,7 +13,7 @@ export function ItOnlyRoute() {
         <EmptyState
           icon={<ShieldX size={24} />}
           title="Réservé au service informatique"
-          text="Les approvisionnements sont consultables uniquement par les comptes rattachés au service informatique."
+          text="Cette section est accessible uniquement aux comptes rattachés au service informatique."
         />
       </div>
     );

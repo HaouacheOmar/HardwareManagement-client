@@ -150,6 +150,18 @@ export function canReportReturn(
   return Boolean(user?.est_actif && user?.departement);
 }
 
+/**
+ * Le gestionnaire de stock IT agit sur tout le parc ; un employé ne peut agir
+ * que sur les actifs (équipements, consommables) de son propre département.
+ */
+export function canManageDepartmentAssets(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return (
+    canManageStock(user) || (canReportReturn(user) && !isItDepartment(user))
+  );
+}
+
 export const INVESTISSEMENT_TRANSITIONS: Record<
   StatutInvestissement,
   StatutInvestissement[]

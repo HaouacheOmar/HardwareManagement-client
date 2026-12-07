@@ -13,13 +13,17 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { ErrorState } from "@/components/feedback/ErrorState";
-import { canManageStock } from "@/lib/constants";
+import {
+  canManageDepartmentAssets,
+  canManageStock,
+} from "@/lib/constants";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 const EMPTY_FORM: InstallationPayload = {
@@ -32,10 +36,12 @@ export function InstallationsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const canWrite = canManageStock(user);
+  const canInstall = canManageDepartmentAssets(user);
+  const canRetire = canManageStock(user);
 
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState("all");
+  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
   const [detailTarget, setDetailTarget] = useState<InstallationConsommable | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [retraitTarget, setRetraitTarget] = useState<InstallationConsommable | null>(null);
@@ -45,11 +51,18 @@ export function InstallationsPage() {
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: queryKeys.installations({ page, actives: filter === "active" ? 1 : undefined }),
+    queryKey: queryKeys.installations({
+      page,
+      actives: filter === "active" ? 1 : undefined,
+      date_debut: periode.from || undefined,
+      date_fin: periode.to || undefined,
+    }),
     queryFn: () =>
       installationsApi.list({
         page,
         actives: filter === "active" ? 1 : undefined,
+        date_debut: periode.from || undefined,
+        date_fin: periode.to || undefined,
       }),
   });
 
@@ -203,7 +216,7 @@ export function InstallationsPage() {
           >
             <Eye size={16} />
           </button>
-          {canWrite && row.est_active && (
+          {canRetire && row.est_active && (
             <button
               type="button"
               className="icon-btn icon-btn--danger"
@@ -229,7 +242,7 @@ export function InstallationsPage() {
         title="Installations"
         subtitle="Pose et retrait des consommables sur les équipements du parc."
         actions={
-          canWrite ? (
+          canInstall ? (
             <Button icon={<Plus size={17} />} onClick={openCreate}>
               Installer un consommable
             </Button>
@@ -239,17 +252,26 @@ export function InstallationsPage() {
 
       <Card>
         <div className="toolbar">
-          <Tabs
-            options={[
-              { value: "all", label: "Toutes" },
-              { value: "active", label: "Actives" },
-            ]}
-            value={filter}
-            onChange={(value) => {
-              setFilter(value);
-              setPage(1);
-            }}
-          />
+          <div className="toolbar__filters">
+            <Tabs
+              options={[
+                { value: "all", label: "Toutes" },
+                { value: "active", label: "Actives" },
+              ]}
+              value={filter}
+              onChange={(value) => {
+                setFilter(value);
+                setPage(1);
+              }}
+            />
+            <DateRangeFilter
+              value={periode}
+              onChange={(value) => {
+                setPeriode(value);
+                setPage(1);
+              }}
+            />
+          </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} installation(s)</span>
         </div>
 

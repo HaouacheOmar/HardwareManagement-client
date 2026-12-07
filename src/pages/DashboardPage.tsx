@@ -56,10 +56,12 @@ export function DashboardPage() {
   const typesInvQuery = useQuery({
     queryKey: queryKeys.typesInvestissement({ page_size: 100 }),
     queryFn: () => typesInvestissementApi.list({ page_size: 100 }),
+    enabled: it,
   });
   const typesConsQuery = useQuery({
     queryKey: queryKeys.typesConsommable({ page_size: 100 }),
     queryFn: () => typesConsommableApi.list({ page_size: 100 }),
+    enabled: it,
   });
   const installationsQuery = useQuery({
     queryKey: queryKeys.installations({ actives: 1, page_size: 1 }),
@@ -208,19 +210,19 @@ export function DashboardPage() {
         ]
       : [
           {
-            to: "/suivi/retours",
-            label: "Déclarer un retour",
-            icon: <RotateCcw size={17} />,
-          },
-          {
-            to: "/catalogue/equipements",
-            label: "Consulter mes équipements",
-            icon: <MonitorSmartphone size={17} />,
+            to: "/suivi/installations",
+            label: "Installer un consommable",
+            icon: <Wrench size={17} />,
           },
           {
             to: "/suivi/releves",
-            label: "Voir les relevés",
+            label: "Saisir un relevé",
             icon: <Gauge size={17} />,
+          },
+          {
+            to: "/suivi/retours",
+            label: "Déclarer un retour",
+            icon: <RotateCcw size={17} />,
           },
         ];
 
@@ -320,6 +322,7 @@ export function DashboardPage() {
             </CardBody>
           </Card>
 
+          {it && (
           <Card>
             <CardHeader
               title="Alertes de stock"
@@ -365,6 +368,7 @@ export function DashboardPage() {
               )}
             </CardBody>
           </Card>
+          )}
         </div>
 
         <div className="dashboard-column">

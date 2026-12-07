@@ -23,7 +23,7 @@ export function Sidebar({
           <Boxes size={23} strokeWidth={1.9} />
         </span>
         <div>
-          <p className="sidebar-brand__name">Parc IT</p>
+          <p className="sidebar-brand__name">SOFINANCE SPA</p>
           <p className="sidebar-brand__tagline">Gestion centralisée</p>
         </div>
       </div>

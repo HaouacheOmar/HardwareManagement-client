@@ -8,14 +8,12 @@ import {
   Settings,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/contexts/ToastContext";
 import { getRouteMeta } from "@/config/navigation";
 import { getInitials } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const { user, logout } = useAuth();
-  const { error } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -47,11 +45,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
     setLoggingOut(true);
     try {
       await logout();
-      navigate("/login", { replace: true });
-    } catch {
-      error("Déconnexion impossible", "Veuillez réessayer.");
     } finally {
       setLoggingOut(false);
+      navigate("/login", { replace: true });
     }
   };
 

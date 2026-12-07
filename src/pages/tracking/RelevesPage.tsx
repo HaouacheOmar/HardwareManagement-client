@@ -12,12 +12,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { ErrorState } from "@/components/feedback/ErrorState";
-import { canManageStock } from "@/lib/constants";
+import { canManageDepartmentAssets } from "@/lib/constants";
 import {
   firstDayOfMonthIso,
   formatDate,
@@ -38,9 +39,10 @@ export function RelevesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const canWrite = canManageStock(user);
+  const canWrite = canManageDepartmentAssets(user);
 
   const [page, setPage] = useState(1);
+  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
   const [detailTarget, setDetailTarget] = useState<ReleveCompteur | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RelevePayload>(EMPTY_FORM);
@@ -48,8 +50,17 @@ export function RelevesPage() {
   const [globalError, setGlobalError] = useState<string | null>(null);
 
   const query = useQuery({
-    queryKey: queryKeys.releves({ page }),
-    queryFn: () => relevesApi.list({ page }),
+    queryKey: queryKeys.releves({
+      page,
+      date_debut: periode.from || undefined,
+      date_fin: periode.to || undefined,
+    }),
+    queryFn: () =>
+      relevesApi.list({
+        page,
+        date_debut: periode.from || undefined,
+        date_fin: periode.to || undefined,
+      }),
   });
 
   const investissementsQuery = useQuery({
@@ -187,9 +198,18 @@ export function RelevesPage() {
 
       <Card>
         <div className="toolbar">
-          <span className="help-text">
-            Les relevés alimentent l'historique de consommation du parc.
-          </span>
+          <div className="toolbar__filters">
+            <span className="help-text">
+              Les relevés alimentent l'historique de consommation du parc.
+            </span>
+            <DateRangeFilter
+              value={periode}
+              onChange={(value) => {
+                setPeriode(value);
+                setPage(1);
+              }}
+            />
+          </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} relevé(s)</span>
         </div>
 

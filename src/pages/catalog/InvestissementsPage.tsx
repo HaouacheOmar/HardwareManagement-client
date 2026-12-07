@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Pencil, Plus, RefreshCw } from "lucide-react";
 import { investissementsApi } from "@/api/catalog";
@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -58,12 +59,14 @@ export function InvestissementsPage() {
   const [statut, setStatut] = useState("");
   const [typeId, setTypeId] = useState("");
   const [departementId, setDepartementId] = useState("");
+  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Investissement | null>(null);
   const [form, setForm] = useState<InvestissementPayload>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [codeTouched, setCodeTouched] = useState(false);
 
   const [detailTarget, setDetailTarget] = useState<Investissement | null>(null);
   const [statusTarget, setStatusTarget] = useState<Investissement | null>(null);
@@ -74,12 +77,42 @@ export function InvestissementsPage() {
   const typesQuery = useTypesInvestissementLookup();
   const departementsQuery = useDepartementsLookup();
 
+  const nextCodeQuery = useQuery({
+    queryKey: [
+      "catalog",
+      "investissements",
+      "next-code",
+      form.type_investissement_id,
+      form.date_acquisition,
+    ],
+    queryFn: () =>
+      investissementsApi.nextCode({
+        type_investissement_id: form.type_investissement_id,
+        date_acquisition: form.date_acquisition || undefined,
+      }),
+    enabled: modalOpen && !editing && form.type_investissement_id > 0,
+    staleTime: 0,
+  });
+
+  useEffect(() => {
+    if (editing || !modalOpen || codeTouched) return;
+    const generated = nextCodeQuery.data?.code_inventaire;
+    if (!generated) return;
+    setForm((current) =>
+      current.code_inventaire === generated
+        ? current
+        : { ...current, code_inventaire: generated },
+    );
+  }, [editing, modalOpen, codeTouched, nextCodeQuery.data]);
+
   const params = {
     page,
     search: debouncedSearch || undefined,
     statut: statut || undefined,
     type_investissement_id: typeId || undefined,
     departement_id: it ? departementId || undefined : undefined,
+    date_debut: periode.from || undefined,
+    date_fin: periode.to || undefined,
   };
 
   const query = useQuery({
@@ -129,6 +162,7 @@ export function InvestissementsPage() {
 
   const openCreate = () => {
     setEditing(null);
+    setCodeTouched(false);
     setForm({
       ...EMPTY_FORM,
       type_investissement_id: typesQuery.data?.results[0]?.id ?? 0,
@@ -141,6 +175,7 @@ export function InvestissementsPage() {
 
   const openEdit = (investissement: Investissement) => {
     setEditing(investissement);
+    setCodeTouched(false);
     setForm({
       type_investissement_id: investissement.type_investissement.id,
       departement_actuel_id: investissement.departement_actuel?.id ?? null,
@@ -162,7 +197,7 @@ export function InvestissementsPage() {
       setErrors({ type_investissement_id: "Sélectionnez un modèle." });
       return;
     }
-    if (!form.code_inventaire.trim()) {
+    if (editing && !form.code_inventaire.trim()) {
       setErrors({ code_inventaire: "Le code inventaire est obligatoire." });
       return;
     }
@@ -359,6 +394,13 @@ export function InvestissementsPage() {
                 <SelectOptions options={departementOptions} />
               </Select>
             )}
+            <DateRangeFilter
+              value={periode}
+              onChange={(value) => {
+                setPeriode(value);
+                setPage(1);
+              }}
+            />
           </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} équipement(s)</span>
         </div>
@@ -424,12 +466,14 @@ export function InvestissementsPage() {
               <Select
                 id="type_investissement_id"
                 value={form.type_investissement_id || ""}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setCodeTouched(false);
                   setForm((current) => ({
                     ...current,
                     type_investissement_id: Number(event.target.value),
-                  }))
-                }
+                    code_inventaire: "",
+                  }));
+                }}
               >
                 <option value="">Sélectionner un modèle…</option>
                 <SelectOptions options={typeOptions} />
@@ -439,18 +483,24 @@ export function InvestissementsPage() {
               label="Code inventaire"
               htmlFor="code_inventaire"
               required
+              hint={
+                editing
+                  ? "Le code peut être modifié si nécessaire."
+                  : "Généré automatiquement à partir du modèle et de l'année ; modifiable si besoin."
+              }
               error={errors.code_inventaire}
             >
               <Input
                 id="code_inventaire"
                 value={form.code_inventaire}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setCodeTouched(true);
                   setForm((current) => ({
                     ...current,
                     code_inventaire: event.target.value,
-                  }))
-                }
-                placeholder="INV-2026-0001"
+                  }));
+                }}
+                placeholder="INV-2026-M404DN-0001"
               />
             </Field>
             <Field label="Numéro de série" htmlFor="numero_serie" error={errors.numero_serie}>
@@ -475,12 +525,14 @@ export function InvestissementsPage() {
                 id="date_acquisition"
                 type="date"
                 value={form.date_acquisition}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setCodeTouched(false);
                   setForm((current) => ({
                     ...current,
                     date_acquisition: event.target.value,
-                  }))
-                }
+                    code_inventaire: "",
+                  }));
+                }}
               />
             </Field>
             <Field label="Compteur actuel" htmlFor="compteur_actuel" error={errors.compteur_actuel}>

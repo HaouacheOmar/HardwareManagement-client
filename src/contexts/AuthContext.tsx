@@ -55,8 +55,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
+    } catch {
+      // Même si le serveur est injoignable, on purge la session locale.
     } finally {
-      queryClient.clear();
+      // On conserve la requête « me » et on la vide explicitement : un
+      // queryClient.clear() supprimerait aussi cette clé et laisserait les
+      // composants montés sur un profil périmé, empêchant la redirection.
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== queryKeys.auth[0],
+      });
       queryClient.setQueryData(queryKeys.auth, null);
     }
   }, [queryClient]);

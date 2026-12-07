@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -69,6 +70,7 @@ export function ApprovisionnementsPage() {
   const canWrite = canManageStock(user);
 
   const [page, setPage] = useState(1);
+  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
   const [detailTarget, setDetailTarget] = useState<Approvisionnement | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("INVESTISSEMENT");
@@ -86,8 +88,17 @@ export function ApprovisionnementsPage() {
   const typesConsQuery = useTypesConsommableLookup();
 
   const query = useQuery({
-    queryKey: queryKeys.approvisionnements({ page }),
-    queryFn: () => approvisionnementsApi.list({ page }),
+    queryKey: queryKeys.approvisionnements({
+      page,
+      date_debut: periode.from || undefined,
+      date_fin: periode.to || undefined,
+    }),
+    queryFn: () =>
+      approvisionnementsApi.list({
+        page,
+        date_debut: periode.from || undefined,
+        date_fin: periode.to || undefined,
+      }),
   });
 
   const selectedConsommableType = useMemo(
@@ -266,6 +277,13 @@ export function ApprovisionnementsPage() {
             <span className="help-text">
               Historique réservé au service informatique.
             </span>
+            <DateRangeFilter
+              value={periode}
+              onChange={(value) => {
+                setPeriode(value);
+                setPage(1);
+              }}
+            />
           </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} entrée(s)</span>
         </div>

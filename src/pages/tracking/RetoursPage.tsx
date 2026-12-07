@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -50,6 +51,7 @@ export function RetoursPage() {
 
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState("pending");
+  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
   const [detailTarget, setDetailTarget] = useState<RetourConsommable | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RetourPayload>(EMPTY_FORM);
@@ -64,8 +66,17 @@ export function RetoursPage() {
   const typesQuery = useTypesConsommableLookup();
 
   const query = useQuery({
-    queryKey: queryKeys.retours({ page }),
-    queryFn: () => retoursApi.list({ page }),
+    queryKey: queryKeys.retours({
+      page,
+      date_debut: periode.from || undefined,
+      date_fin: periode.to || undefined,
+    }),
+    queryFn: () =>
+      retoursApi.list({
+        page,
+        date_debut: periode.from || undefined,
+        date_fin: periode.to || undefined,
+      }),
   });
 
   const selectedType = typesQuery.data?.results.find(
@@ -288,15 +299,24 @@ export function RetoursPage() {
 
       <Card>
         <div className="toolbar">
-          <Tabs
-            options={[
-              { value: "pending", label: `En attente (${pendingCount})` },
-              { value: "treated", label: "Traités" },
-              { value: "all", label: "Tous" },
-            ]}
-            value={filter}
-            onChange={setFilter}
-          />
+          <div className="toolbar__filters">
+            <Tabs
+              options={[
+                { value: "pending", label: `En attente (${pendingCount})` },
+                { value: "treated", label: "Traités" },
+                { value: "all", label: "Tous" },
+              ]}
+              value={filter}
+              onChange={setFilter}
+            />
+            <DateRangeFilter
+              value={periode}
+              onChange={(value) => {
+                setPeriode(value);
+                setPage(1);
+              }}
+            />
+          </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} dossier(s)</span>
         </div>
 

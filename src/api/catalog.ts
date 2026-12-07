@@ -51,6 +51,14 @@ export const investissementsApi = {
     get<Investissement>(`/catalog/investissements/${id}/`),
   create: (payload: InvestissementPayload) =>
     post<Investissement>("/catalog/investissements/", payload),
+  nextCode: (params: {
+    type_investissement_id: number;
+    date_acquisition?: string;
+  }) =>
+    get<{ code_inventaire: string }>(
+      "/catalog/investissements/next-code/",
+      params,
+    ),
   update: (id: number, payload: InvestissementPayload) =>
     put<Investissement>(`/catalog/investissements/${id}/`, payload),
   changeStatut: (

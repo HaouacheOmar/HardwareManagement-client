@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
@@ -51,6 +52,8 @@ export function DotationsPage() {
   const canWrite = canManageStock(user);
 
   const [page, setPage] = useState(1);
+  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
+  const [departementId, setDepartementId] = useState("");
   const [detailTarget, setDetailTarget] = useState<Dotation | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -67,8 +70,19 @@ export function DotationsPage() {
   const employesQuery = useEmployesLookup(isAdminIt(user));
 
   const query = useQuery({
-    queryKey: queryKeys.dotations({ page }),
-    queryFn: () => dotationsApi.list({ page }),
+    queryKey: queryKeys.dotations({
+      page,
+      date_debut: periode.from || undefined,
+      date_fin: periode.to || undefined,
+      departement_id: departementId || undefined,
+    }),
+    queryFn: () =>
+      dotationsApi.list({
+        page,
+        date_debut: periode.from || undefined,
+        date_fin: periode.to || undefined,
+        departement_id: departementId || undefined,
+      }),
   });
 
   const mutation = useMutation({
@@ -274,9 +288,32 @@ export function DotationsPage() {
 
       <Card>
         <div className="toolbar">
-          <span className="help-text">
-            Les unités traçables doivent être sélectionnées individuellement.
-          </span>
+          <div className="toolbar__filters">
+            <span className="help-text">
+              Les unités traçables doivent être sélectionnées individuellement.
+            </span>
+            {isItDepartment(user) && (
+              <Select
+                value={departementId}
+                onChange={(event) => {
+                  setDepartementId(event.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filtrer par département bénéficiaire"
+                style={{ width: 235 }}
+              >
+                <option value="">Tous les départements</option>
+                <SelectOptions options={departementOptions} />
+              </Select>
+            )}
+            <DateRangeFilter
+              value={periode}
+              onChange={(value) => {
+                setPeriode(value);
+                setPage(1);
+              }}
+            />
+          </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} bon(s)</span>
         </div>
 

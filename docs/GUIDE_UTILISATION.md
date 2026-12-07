@@ -60,7 +60,7 @@ Cliquer sur son **nom/avatar en haut à droite**, puis **Se déconnecter**.
 | Barre latérale | Navigation par sections : Général, Organisation, Catalogue, Mouvements, Suivi d'exploitation. Les entrées non autorisées sont masquées. |
 | En-tête de page | Titre, sous-titre et bouton d'action principal (« Nouveau… », « Nouvel… », « Déclarer un retour »…). |
 | Barre de recherche | Filtre la liste, avec un léger délai (debounce) avant l'appel API. |
-| Filtres | Listes déroulantes (statut, catégorie, modèle, département, traçabilité…). |
+| Filtres | Listes déroulantes (statut, catégorie, modèle, département, traçabilité…) et filtre **Période** (Du / Au) sur les historiques datés. |
 | Tableau | Colonnes triables selon l'écran ; icônes d'action à droite (consulter, modifier, changer le statut, PDF…). |
 | Pagination | En bas de tableau, avec le nombre total d'éléments. |
 | Modale | Formulaire de création/édition ; **Annuler** ferme sans enregistrer, le bouton principal valide. |
@@ -71,6 +71,30 @@ Cliquer sur son **nom/avatar en haut à droite**, puis **Se déconnecter**.
 > charger en développement si Redis n'est pas démarré. Attendre la fin du
 > chargement avant de conclure à une erreur.
 
+### Filtrer un historique par période
+
+Le filtre **Période** est disponible sur les écrans datés : approvisionnements,
+affectations, dotations, installations, relevés de compteurs, retours et
+équipements (date d'acquisition).
+
+1. Renseigner **Du** et/ou **Au** : les deux bornes sont **inclusives** et
+   peuvent être utilisées séparément.
+2. La liste et le compteur se recalculent immédiatement ; la pagination revient
+   à la première page.
+3. Cliquer sur la croix pour effacer la période.
+
+Pour les **relevés de compteurs**, le filtre retient les relevés dont la
+période chevauche l'intervalle demandé. Pour les autres écrans, il porte sur la
+date de l'opération (mouvement, affectation, dotation, installation, retour)
+ou, pour les équipements, sur la date d'acquisition.
+
+### Filtrer par département
+
+Sur **Affectations** et **Dotations**, la liste déroulante **Tous les
+départements** restreint la liste au **département bénéficiaire** (le
+destinataire du bon). Le filtre se combine avec la période et se réinitialise
+avec l'option « Tous les départements ».
+
 ---
 
 ## 2. Rôles et permissions
@@ -78,12 +102,15 @@ Cliquer sur son **nom/avatar en haut à droite**, puis **Se déconnecter**.
 | Capacité | Administrateur IT (`IT`) | Gestionnaire de stock (`IT`) | Employé |
 | --- | :---: | :---: | :---: |
 | Voir le tableau de bord | ✅ | ✅ | ✅ (périmètre) |
+| Accéder au catalogue | ✅ | ✅ | ❌ |
 | Gérer départements et employés | ✅ | ❌ | ❌ |
 | Créer/modifier le catalogue | ✅ | ✅ | ❌ |
 | Enregistrer un approvisionnement | ❌ | ✅ | ❌ |
 | Créer une affectation / dotation | ❌ | ✅ | ❌ |
-| Installer / retirer un consommable | ❌ | ✅ | ❌ |
-| Enregistrer un relevé | ❌ | ✅ | ❌ |
+| Consulter les affectations / dotations | ✅ | ✅ | ✅ (destinataire) |
+| Installer un consommable | ❌ | ✅ | ✅ (son département) |
+| Retirer un consommable | ❌ | ✅ | ❌ |
+| Enregistrer un relevé | ❌ | ✅ | ✅ (ses équipements) |
 | Déclarer un retour | ✅ | ✅ | ✅ |
 | Diagnostiquer un retour | ❌ | ✅ | ❌ |
 | Consulter son profil / changer son mot de passe | ✅ | ✅ | ✅ |
@@ -241,10 +268,13 @@ compatibilité conditionne l'installation d'un consommable sur ce modèle.
 **Créer manuellement** (déconseillé : préférer un approvisionnement)
 
 1. **Nouvel équipement**.
-2. Choisir le **Modèle**, saisir le **Code inventaire** (unique), le
-   **Numéro de série**, la **Date d'acquisition**, le **Compteur actuel** et,
-   si l'appareil est déjà remis, le **Département détenteur**.
-3. Cliquer sur **Créer l'équipement**.
+2. Choisir le **Modèle** : le **Code inventaire** est généré automatiquement
+   au format `INV-ANNÉE-SUFFIXE-MODÈLE-NNNN` (par exemple
+   `INV-2026-M404DN-0001`). Il reste modifiable si besoin.
+3. Renseigner le **Numéro de série**, la **Date d'acquisition**, le
+   **Compteur actuel** et, si l'appareil est déjà remis, le
+   **Département détenteur**.
+4. Cliquer sur **Créer l'équipement**.
 
 **Consulter** : icône œil → fiche avec modèle, marque, référence, série,
 acquisition, statut, département et compteur.
@@ -390,7 +420,8 @@ acquisition, statut, département et compteur.
 
 ### UC-09 — Installer un consommable sur un équipement
 
-**Qui** : gestionnaire de stock.
+**Qui** : gestionnaire de stock, ou employé pour les consommables et équipements
+de son propre département.
 **Où** : *Suivi d'exploitation → Installations*.
 
 1. Cliquer sur **Installer un consommable**.
@@ -408,6 +439,8 @@ cours.
 - Le consommable est au statut **Doté**.
 - L'équipement est au statut **Affecté**.
 - Le consommable et l'équipement appartiennent au **même département**.
+- Un employé ne peut installer que pour **son département** (le gestionnaire de
+  stock IT agit sur tout le parc).
 - Le type de consommable est **compatible** avec le modèle d'équipement
   (matrice de compatibilités).
 - Le compteur de pose est supérieur ou égal au compteur actuel (RG-03).
@@ -430,7 +463,8 @@ renseignés) et le consommable passe au statut **Consommé**.
 
 ### UC-11 — Enregistrer un relevé de compteur
 
-**Qui** : gestionnaire de stock.
+**Qui** : gestionnaire de stock, ou employé pour les équipements affectés à son
+propre département.
 **Où** : *Suivi d'exploitation → Relevés compteurs*.
 
 1. Cliquer sur **Nouveau relevé**.
@@ -525,8 +559,8 @@ compteur actuel de l'équipement est mis à jour.
 | --- | --- |
 | Indicateurs | Équipements, consommables traçables, installations actives, retours à traiter. |
 | Activité récente | Derniers approvisionnements, affectations, dotations et retours du périmètre. |
-| Alertes de stock | Références dont le stock est inférieur ou égal au seuil. |
-| Actions rapides | Raccourcis adaptés au rôle (dotation, installation, déclaration de retour). |
+| Alertes de stock | Références dont le stock est inférieur ou égal au seuil (comptes du service informatique uniquement). |
+| Actions rapides | Raccourcis autorisés au rôle (approvisionnement, affectation, dotation, installation, relevé, retour). |
 | Mon périmètre | Synthèse des équipements et consommables du département (employés). |
 
 Cliquer sur **Tout voir** ou sur une alerte pour ouvrir l'écran correspondant.
@@ -605,8 +639,9 @@ Scénario recommandé pour une démonstration, avec les données fournies.
 2. *Suivi d'exploitation → Retours & diagnostic → Déclarer un retour*.
 3. Type `CF259A`, pièce concernée, motif « Impression tachée », usage `450`.
 4. **Déclarer le retour** : dossier **En attente**.
-5. Constater que le menu **Organisation** et les boutons de création du
-   catalogue ne sont pas accessibles.
+5. Constater que les menus **Organisation**, **Catalogue** et
+   **Approvisionnements** ne sont pas accessibles. Les écrans Affectations,
+   Dotations et Installations ne présentent que les éléments du département RH.
 
 ### Étape H — Diagnostiquer (Karim)
 
@@ -688,3 +723,9 @@ Dotation (consommable) ───────────────────
 *Document maintenu avec le frontend `HardwareManagement-client`. Voir aussi
 [`DONNEES_DEMO.md`](./DONNEES_DEMO.md) pour le détail des comptes et des données
 de démonstration.*
+
+Utilisateur	Email	Mot de passe	Rôle	Département
+IT Admin	admin@example.com	Admin123!	Administrateur IT	Service IT (IT)
+Karim Bensalem	karim.bensalem@example.com	Stock123!	Gestionnaire de stock	Service IT (IT)
+Sara Haddad	sara.haddad@example.com	Employe123!	Employé	Ressources Humaines (RH)
+Yacine Merabet	yacine.merabet@example.com	Employe123!	Employé	Direction Générale (DG)

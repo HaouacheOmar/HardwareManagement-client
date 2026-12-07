@@ -37,20 +37,19 @@ export function App() {
             <Route path="organisation/employes" element={<EmployesPage />} />
           </Route>
 
-          <Route path="catalogue/types-equipements">
-            <Route index element={<TypesInvestissementPage />} />
-          </Route>
-          <Route path="catalogue/types-consommables">
-            <Route index element={<TypesConsommablePage />} />
-          </Route>
-          <Route path="catalogue/equipements">
-            <Route index element={<InvestissementsPage />} />
-          </Route>
-          <Route path="catalogue/consommables">
-            <Route index element={<ConsommablesPage />} />
-          </Route>
-
           <Route element={<ItOnlyRoute />}>
+            <Route path="catalogue/types-equipements">
+              <Route index element={<TypesInvestissementPage />} />
+            </Route>
+            <Route path="catalogue/types-consommables">
+              <Route index element={<TypesConsommablePage />} />
+            </Route>
+            <Route path="catalogue/equipements">
+              <Route index element={<InvestissementsPage />} />
+            </Route>
+            <Route path="catalogue/consommables">
+              <Route index element={<ConsommablesPage />} />
+            </Route>
             <Route
               path="mouvements/approvisionnements"
               element={<ApprovisionnementsPage />}

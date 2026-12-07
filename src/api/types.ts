@@ -35,6 +35,8 @@ export interface ListParams {
   page?: number;
   page_size?: number;
   search?: string;
+  date_debut?: string;
+  date_fin?: string;
   [key: string]: string | number | boolean | undefined | null;
 }
 

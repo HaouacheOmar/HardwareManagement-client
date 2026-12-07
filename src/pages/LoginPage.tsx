@@ -80,8 +80,7 @@ export function LoginPage() {
           </h1>
           <p className="login-brand__text">
             Une plateforme unique pour tracer chaque affectation, chaque
-            dotation et chaque relevé de compteur — du magasin IT jusqu'au
-            département.
+            dotation et chaque relevé de compteur.
           </p>
 
           <div className="login-brand__features">
@@ -179,10 +178,6 @@ export function LoginPage() {
             </div>
           </form>
 
-          <div className="login-form__meta">
-            <strong>Accès sécurisé.</strong> Vos jetons sont conservés dans des
-            cookies HttpOnly et vos actions sont protégées par un jeton CSRF.
-          </div>
 
           <p className="login-form__footer">
             Un problème d'accès ? Contactez le service informatique.
