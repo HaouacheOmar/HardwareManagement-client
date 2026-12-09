@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
-  Boxes,
   Eye,
   EyeOff,
   Gauge,
@@ -63,7 +62,11 @@ export function LoginPage() {
       <section className="login-brand">
         <div className="login-brand__brand">
           <span className="login-brand__mark">
-            <Boxes size={23} />
+            <img
+              src="/logo-sofinance.svg"
+              alt="Logo Sofinance"
+              className="login-brand__logo"
+            />
           </span>
           <span>Parc IT</span>
         </div>
@@ -113,7 +116,11 @@ export function LoginPage() {
       <section className="login-panel">
         <div className="login-form">
           <span className="login-form__mark" aria-hidden>
-            <Boxes size={26} />
+            <img
+              src="/logo-sofinance.svg"
+              alt=""
+              className="login-form__logo"
+            />
           </span>
           <h2 className="login-form__title">Bienvenue</h2>
           <p className="login-form__subtitle">

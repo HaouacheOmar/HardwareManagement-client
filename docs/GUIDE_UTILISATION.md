@@ -274,10 +274,20 @@ compatibilité conditionne l'installation d'un consommable sur ce modèle.
 3. Renseigner le **Numéro de série**, la **Date d'acquisition**, le
    **Compteur actuel** et, si l'appareil est déjà remis, le
    **Département détenteur**.
-4. Cliquer sur **Créer l'équipement**.
+4. Pour une imprimante, renseigner la section **Supervision SNMP** :
+   - cocher **Activer la lecture automatique du compteur** ;
+   - saisir l'**Adresse IP** statique réservée à l'imprimante (unique dans
+     le parc) et le **Port SNMP** (161 par défaut) ;
+   - choisir la **Version SNMP** (`v2c` pour le moment) et, si besoin, la
+     **Communauté SNMP** (laisser vide pour conserver la valeur existante ou
+     utiliser `public`) ;
+   - laisser l'**OID du compteur** vide pour l'OID standard Printer MIB
+     (`1.3.6.1.2.1.43.10.2.1.4.1.1`).
+5. Cliquer sur **Créer l'équipement**.
 
 **Consulter** : icône œil → fiche avec modèle, marque, référence, série,
-acquisition, statut, département et compteur.
+acquisition, statut, département, compteur, adresse IP et état de la
+supervision SNMP.
 
 **Modifier** : icône crayon.
 
@@ -321,9 +331,14 @@ acquisition, statut, département et compteur.
 
 | Cas | Champs par ligne |
 | --- | --- |
-| Équipement | Code inventaire (obligatoire), Numéro de série, Date d'acquisition, Compteur initial |
+| Équipement | Code inventaire (proposé automatiquement, obligatoire), Numéro de série, Date d'acquisition, Compteur initial |
 | Consommable traçable | Code-barres / lot (facultatif) |
 | Consommable non traçable | Aucune ligne : le stock global est augmenté |
+
+Le **Code inventaire** est pré-rempli au format
+`INV-ANNÉE-SUFFIXE-MODÈLE-NNNN` dès qu'un modèle est choisi, en suivant la
+date d'acquisition de la première ligne. Il se régénère quand le modèle, la
+date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 
 8. Cliquer sur **Enregistrer l'entrée**.
 
@@ -471,16 +486,43 @@ propre département.
 2. Sélectionner l'**Équipement**.
 3. Renseigner la **Début de période** et la **Fin de période**.
 4. Saisir le **Compteur début** et le **Compteur fin**.
-5. Cliquer sur **Enregistrer**.
+5. **Lecture SNMP (imprimantes supervisées)** : le panneau **Lecture SNMP**
+   s'affiche sous l'équipement.
+   - Cliquer sur **Lire le compteur** : le compteur de fin est pré-rempli avec
+     la valeur lue sur l'imprimante et le relevé sera marqué comme issu d'une
+     **Lecture SNMP**.
+   - Si l'imprimante ne répond pas (timeout, IP réattribuée, numéro de série
+     incohérent), un message d'erreur est affiché et la saisie manuelle reste
+     possible : c'est le mode de repli.
+6. Cliquer sur **Enregistrer**.
 
-**Résultat** : le relevé apparaît avec sa **consommation** (fin − début) et le
-compteur actuel de l'équipement est mis à jour.
+**Résultat** : le relevé apparaît avec sa **consommation** (fin − début), sa
+**Source** (`Saisie manuelle` ou `Lecture SNMP`) et le compteur actuel de
+l'équipement est mis à jour.
 
 **Règles**
 
 - Date de fin ≥ date de début.
 - Compteur fin ≥ compteur début.
 - Compteur début ≥ dernier compteur validé / dernier relevé (RG-03).
+- Une lecture SNMP n'est acceptée que si le numéro de série lu correspond à
+  celui de la fiche équipement ; sinon la lecture est journalisée en échec.
+
+**Relevé automatique planifié**
+
+Les imprimantes dont la supervision SNMP est activée sont interrogées chaque
+nuit à 02:00 par la tâche Celery `tracking.lire_compteurs_snmp` (worker et
+beat Celery démarrés). Chaque lecture est journalisée avec la source
+« Planifié ».
+
+Sans Redis/Celery, lancer le relevé à la demande depuis `backend` :
+
+```bash
+python manage.py lire_compteurs_snmp
+python manage.py lire_compteurs_snmp --equipement 42
+```
+
+L'option `--equipement` prend l'identifiant technique de l'équipement.
 
 ---
 
@@ -713,6 +755,9 @@ Dotation (consommable) ───────────────────
 | `409 transition_statut_invalide` | Ordre des statuts non respecté | Vérifier le statut actuel (doté avant installation, affecté avant pose…). |
 | `400 Stock insuffisant` | Quantité supérieure au stock | Réapprovisionner ou réduire la quantité. |
 | « Le compteur de début ne peut pas être inférieur… » | Compteur incohérent (RG-03) | Saisir un compteur ≥ dernier compteur validé. |
+| « Lecture SNMP impossible — Aucune réponse… » | Imprimante hors tension, IP erronée, port fermé ou communauté incorrecte | Vérifier l'IP statique, le port 161 et la communauté ; saisir le compteur manuellement en attendant. |
+| « IP incohérente : l'imprimante interrogée déclare… » | Adresse IP réattribuée à un autre appareil | Corriger l'adresse IP de la fiche équipement ; la lecture a été journalisée en échec. |
+| Bouton **Lire le compteur** désactivé | Supervision SNMP non activée ou adresse IP absente | Modifier la fiche équipement et renseigner la section **Supervision SNMP**. |
 | « Le consommable et l'équipement doivent appartenir au même département » | Dotation et équipement dans des départements différents | Doter le consommable au département détenteur de l'équipement. |
 | « Vous ne pouvez retourner qu'un consommable doté à votre département » | Pièce d'un autre département | Déclarer le retour depuis un compte du département concerné. |
 | Aucun équipement dans la modale d'affectation | Aucun appareil **En stock** | Approvisionner ou récupérer un équipement. |

@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getRouteMeta } from "@/config/navigation";
 import { getInitials } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { StockAlertsBell } from "./StockAlertsBell";
 
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const { user, logout } = useAuth();
@@ -83,6 +84,8 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           <CalendarDays size={15} />
           {formattedDate}
         </span>
+
+        <StockAlertsBell />
 
         <div className="user-menu" ref={menuRef}>
           <button

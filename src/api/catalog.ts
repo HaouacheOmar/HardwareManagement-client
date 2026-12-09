@@ -54,8 +54,9 @@ export const investissementsApi = {
   nextCode: (params: {
     type_investissement_id: number;
     date_acquisition?: string;
+    quantite?: number;
   }) =>
-    get<{ code_inventaire: string }>(
+    get<{ code_inventaire: string; codes?: string[] }>(
       "/catalog/investissements/next-code/",
       params,
     ),

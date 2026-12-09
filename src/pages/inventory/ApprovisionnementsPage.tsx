@@ -1,6 +1,7 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, PackagePlus, Plus, Trash2 } from "lucide-react";
+import { investissementsApi } from "@/api/catalog";
 import { approvisionnementsApi } from "@/api/inventory";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
@@ -36,6 +37,8 @@ interface EquipementRow {
   numero_serie: string;
   date_acquisition: string;
   compteur_actuel: string;
+  /** Vrai dès que l'utilisateur a saisi le code à la main. */
+  code_touched?: boolean;
 }
 
 interface ConsommableRow {
@@ -51,6 +54,7 @@ function resizeEquipements(rows: EquipementRow[], count: number): EquipementRow[
       numero_serie: "",
       date_acquisition: "",
       compteur_actuel: "",
+      code_touched: false,
     })),
   ];
 }
@@ -106,6 +110,51 @@ export function ApprovisionnementsPage() {
     [typesConsQuery.data?.results, typeConsommableId],
   );
   const tracable = selectedConsommableType?.est_tracable_unitairement ?? false;
+
+  const dateAcquisitionReference = equipements[0]?.date_acquisition ?? "";
+
+  const nextCodesQuery = useQuery({
+    queryKey: [
+      "catalog",
+      "investissements",
+      "next-code",
+      typeInvestissementId,
+      dateAcquisitionReference,
+      quantite,
+    ],
+    queryFn: () =>
+      investissementsApi.nextCode({
+        type_investissement_id: typeInvestissementId,
+        date_acquisition: dateAcquisitionReference || undefined,
+        quantite,
+      }),
+    enabled: modalOpen && mode === "INVESTISSEMENT" && typeInvestissementId > 0,
+    staleTime: 0,
+  });
+
+  // Garantit une ligne par unité dès l'ouverture ou le changement d'onglet,
+  // sans attendre une modification manuelle de la quantité.
+  useEffect(() => {
+    if (!modalOpen) return;
+    setEquipements((rows) => resizeEquipements(rows, quantite));
+    setConsommables((rows) => resizeConsommables(rows, quantite));
+  }, [modalOpen, mode, quantite]);
+
+  // Pré-remplit les codes d'inventaire des lignes non modifiées à la main.
+  useEffect(() => {
+    if (!modalOpen || mode !== "INVESTISSEMENT") return;
+    const data = nextCodesQuery.data;
+    const generated =
+      data?.codes ?? (data?.code_inventaire ? [data.code_inventaire] : []);
+    if (generated.length === 0) return;
+    setEquipements((rows) =>
+      rows.map((row, index) => {
+        const code = generated[index];
+        if (!code || row.code_touched || row.code_inventaire === code) return row;
+        return { ...row, code_inventaire: code };
+      }),
+    );
+  }, [modalOpen, mode, nextCodesQuery.data]);
 
   const resetForm = () => {
     setMode("INVESTISSEMENT");
@@ -457,14 +506,26 @@ export function ApprovisionnementsPage() {
                 </div>
                 {equipements.map((row, index) => (
                   <div className="line-item" key={index}>
-                    <Field label={`Code inventaire #${index + 1}`} required>
+                    <Field
+                      label={`Code inventaire #${index + 1}`}
+                      required
+                      hint={
+                        index === 0
+                          ? "Généré automatiquement à partir du modèle et de la date ; modifiable si besoin."
+                          : undefined
+                      }
+                    >
                       <Input
                         value={row.code_inventaire}
                         onChange={(event) =>
                           setEquipements((rows) =>
                             rows.map((item, position) =>
                               position === index
-                                ? { ...item, code_inventaire: event.target.value }
+                                ? {
+                                    ...item,
+                                    code_inventaire: event.target.value,
+                                    code_touched: true,
+                                  }
                                 : item,
                             ),
                           )

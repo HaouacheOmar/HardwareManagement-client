@@ -1,5 +1,4 @@
 import { NavLink } from "react-router-dom";
-import { Boxes } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { NAV_SECTIONS } from "@/config/navigation";
 import { ROLE_LABELS } from "@/lib/constants";
@@ -20,7 +19,11 @@ export function Sidebar({
     <aside className={cn("app-sidebar", open && "app-sidebar--open")}>
       <div className="sidebar-brand">
         <span className="sidebar-brand__mark">
-          <Boxes size={23} strokeWidth={1.9} />
+          <img
+            src="/logo-sofinance.svg"
+            alt="Logo Sofinance"
+            className="sidebar-brand__logo"
+          />
         </span>
         <div>
           <p className="sidebar-brand__name">SOFINANCE SPA</p>

@@ -3,6 +3,7 @@ import type {
   DiagnosticPayload,
   InstallationConsommable,
   InstallationPayload,
+  LectureSNMP,
   ListParams,
   Paginated,
   ReleveCompteur,
@@ -33,6 +34,15 @@ export const relevesApi = {
     get<ReleveCompteur>(`/tracking/releves-compteur/${id}/`),
   create: (payload: RelevePayload) =>
     post<ReleveCompteur>("/tracking/releves-compteur/", payload),
+  lireSnmp: (investissementId: number) =>
+    post<LectureSNMP>("/tracking/releves-compteur/lire-snmp/", {
+      investissement_id: investissementId,
+    }),
+  derniereLecture: (investissementId: number) =>
+    get<{ lecture: LectureSNMP | null }>(
+      "/tracking/releves-compteur/derniere-lecture/",
+      { investissement_id: investissementId },
+    ),
 };
 
 export const retoursApi = {

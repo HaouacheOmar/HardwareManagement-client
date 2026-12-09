@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Pencil, Plus, RefreshCw } from "lucide-react";
+import { Eye, Pencil, Plus, Radio, RefreshCw } from "lucide-react";
 import { investissementsApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
-import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
+import { Field, Input, Select, SelectOptions, Textarea, Checkbox } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
@@ -45,6 +45,12 @@ const EMPTY_FORM: InvestissementPayload = {
   numero_serie: "",
   date_acquisition: todayIso(),
   compteur_actuel: null,
+  adresse_ip: "",
+  snmp_actif: false,
+  snmp_port: 161,
+  snmp_version: "v2c",
+  snmp_community: "",
+  snmp_oid_compteur: "",
 };
 
 export function InvestissementsPage() {
@@ -183,6 +189,12 @@ export function InvestissementsPage() {
       numero_serie: investissement.numero_serie ?? "",
       date_acquisition: investissement.date_acquisition,
       compteur_actuel: investissement.compteur_actuel,
+      adresse_ip: investissement.adresse_ip ?? "",
+      snmp_actif: investissement.snmp_actif,
+      snmp_port: investissement.snmp_port,
+      snmp_version: investissement.snmp_version,
+      snmp_community: "",
+      snmp_oid_compteur: investissement.snmp_oid_compteur,
     });
     setErrors({});
     setGlobalError(null);
@@ -205,12 +217,26 @@ export function InvestissementsPage() {
       setErrors({ date_acquisition: "La date d'acquisition est obligatoire." });
       return;
     }
-    saveMutation.mutate({
+    if (form.snmp_actif && !form.adresse_ip?.trim()) {
+      setErrors({
+        adresse_ip: "Renseignez l'adresse IP statique pour activer la supervision SNMP.",
+      });
+      return;
+    }
+    const payload: InvestissementPayload = {
       ...form,
       code_inventaire: form.code_inventaire.trim(),
       numero_serie: form.numero_serie?.trim() || null,
       departement_actuel_id: form.departement_actuel_id || null,
-    });
+      adresse_ip: form.adresse_ip?.trim() || null,
+      snmp_oid_compteur: form.snmp_oid_compteur?.trim() || "",
+    };
+    if (!form.snmp_community?.trim()) {
+      delete payload.snmp_community;
+    } else {
+      payload.snmp_community = form.snmp_community.trim();
+    }
+    saveMutation.mutate(payload);
   };
 
   const openStatus = (investissement: Investissement) => {
@@ -573,6 +599,126 @@ export function InvestissementsPage() {
                 <SelectOptions options={departementOptions} />
               </Select>
             </Field>
+
+            <div className="field--full">
+              <div className="snmp-panel">
+                <div className="snmp-panel__head">
+                  <div>
+                    <p className="snmp-panel__title">
+                      <Radio size={15} /> Supervision SNMP
+                    </p>
+                    <span className="help-text">
+                      L'adresse IP doit être statique et réservée à cette imprimante.
+                    </span>
+                  </div>
+                  <Checkbox
+                    label="Activer la lecture automatique du compteur"
+                    checked={form.snmp_actif ?? false}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        snmp_actif: event.target.checked,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="field-row">
+                  <Field
+                    label="Adresse IP"
+                    htmlFor="adresse_ip"
+                    error={errors.adresse_ip}
+                  >
+                    <Input
+                      id="adresse_ip"
+                      value={form.adresse_ip ?? ""}
+                      placeholder="192.168.10.24"
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          adresse_ip: event.target.value,
+                        }))
+                      }
+                    />
+                  </Field>
+                  <Field label="Port SNMP" htmlFor="snmp_port" error={errors.snmp_port}>
+                    <Input
+                      id="snmp_port"
+                      type="number"
+                      min={1}
+                      max={65535}
+                      value={form.snmp_port ?? 161}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          snmp_port: Number(event.target.value),
+                        }))
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <div className="field-row">
+                  <Field label="Version SNMP" htmlFor="snmp_version">
+                    <Select
+                      id="snmp_version"
+                      value={form.snmp_version ?? "v2c"}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          snmp_version: event.target.value as "v2c",
+                        }))
+                      }
+                    >
+                      <option value="v2c">v2c (communauté)</option>
+                      <option value="v3" disabled>
+                        v3 (bientôt pris en charge)
+                      </option>
+                    </Select>
+                  </Field>
+                  <Field
+                    label="Communauté SNMP"
+                    htmlFor="snmp_community"
+                    hint={
+                      editing
+                        ? "Laisser vide pour conserver la communauté actuelle."
+                        : "Valeur par défaut : public."
+                    }
+                  >
+                    <Input
+                      id="snmp_community"
+                      type="password"
+                      autoComplete="off"
+                      value={form.snmp_community ?? ""}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          snmp_community: event.target.value,
+                        }))
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <Field
+                  label="OID du compteur"
+                  htmlFor="snmp_oid_compteur"
+                  hint="Laisser vide pour utiliser l'OID standard Printer MIB (1.3.6.1.2.1.43.10.2.1.4.1.1)."
+                >
+                  <Input
+                    id="snmp_oid_compteur"
+                    value={form.snmp_oid_compteur ?? ""}
+                    placeholder="1.3.6.1.2.1.43.10.2.1.4.1.1"
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        snmp_oid_compteur: event.target.value,
+                      }))
+                    }
+                  />
+                </Field>
+              </div>
+            </div>
           </div>
         </form>
       </Modal>
@@ -609,6 +755,27 @@ export function InvestissementsPage() {
                 value={detailTarget.departement_actuel?.nom_departement ?? "Magasin IT"}
               />
               <DetailItem label="Compteur actuel" value={formatNumber(detailTarget.compteur_actuel)} />
+              <DetailItem label="Adresse IP" value={detailTarget.adresse_ip ?? "Non attribuée"} />
+              <DetailItem
+                label="Supervision SNMP"
+                value={
+                  <Badge tone={detailTarget.snmp_actif ? "success" : "neutral"} dot>
+                    {detailTarget.snmp_actif ? "Activée" : "Désactivée"}
+                  </Badge>
+                }
+              />
+              {detailTarget.snmp_actif && (
+                <>
+                  <DetailItem
+                    label="Version / port"
+                    value={`${detailTarget.snmp_version} · port ${detailTarget.snmp_port}`}
+                  />
+                  <DetailItem
+                    label="OID du compteur"
+                    value={detailTarget.snmp_oid_compteur || "Standard Printer MIB"}
+                  />
+                </>
+              )}
             </DetailGrid>
             <div className="divider" />
             <p className="help-text">

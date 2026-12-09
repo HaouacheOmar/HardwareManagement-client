@@ -137,6 +137,8 @@ export interface TypeConsommableSummary {
   est_tracable_unitairement: boolean;
 }
 
+export type VersionSNMP = "v2c" | "v3";
+
 export interface Investissement {
   id: number;
   type_investissement: TypeInvestissementSummary;
@@ -147,6 +149,11 @@ export interface Investissement {
   statut: StatutInvestissement;
   statut_display: string;
   compteur_actuel: number | null;
+  adresse_ip: string | null;
+  snmp_actif: boolean;
+  snmp_port: number;
+  snmp_version: VersionSNMP;
+  snmp_oid_compteur: string;
   created_at: string;
   updated_at: string;
 }
@@ -158,6 +165,7 @@ export interface InvestissementSummary {
   statut: StatutInvestissement;
   compteur_actuel: number | null;
   type_investissement: TypeInvestissementSummary;
+  snmp_actif: boolean;
 }
 
 export interface Consommable {
@@ -249,6 +257,23 @@ export interface InstallationConsommable {
   est_active: boolean;
 }
 
+export type StatutLectureSNMP = "SUCCES" | "ECHEC";
+export type SourceLectureSNMP = "MANUEL" | "PLANIFIE";
+export type SourceReleve = "MANUEL" | "SNMP";
+
+export interface LectureSNMP {
+  id: number;
+  investissement: InvestissementSummary;
+  date_lecture: string;
+  compteur: number | null;
+  numero_serie_lu: string;
+  statut: StatutLectureSNMP;
+  statut_display: string;
+  message: string;
+  source: SourceLectureSNMP;
+  source_display: string;
+}
+
 export interface ReleveCompteur {
   id: number;
   investissement: InvestissementSummary;
@@ -257,6 +282,9 @@ export interface ReleveCompteur {
   compteur_debut: number;
   compteur_fin: number;
   consommation: number;
+  source: SourceReleve;
+  source_display: string;
+  lecture_snmp_id: number | null;
 }
 
 export interface RetourConsommable {
@@ -323,6 +351,12 @@ export interface InvestissementPayload {
   numero_serie: string | null;
   date_acquisition: string;
   compteur_actuel: number | null;
+  adresse_ip?: string | null;
+  snmp_actif?: boolean;
+  snmp_port?: number;
+  snmp_version?: VersionSNMP;
+  snmp_community?: string;
+  snmp_oid_compteur?: string;
 }
 
 export interface ConsommablePayload {
@@ -383,6 +417,7 @@ export interface RelevePayload {
   date_fin_periode: string;
   compteur_debut: number;
   compteur_fin: number;
+  lecture_snmp_id?: number | null;
 }
 
 export interface RetourPayload {

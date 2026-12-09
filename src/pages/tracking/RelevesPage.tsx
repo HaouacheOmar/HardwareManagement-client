@@ -1,11 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Gauge, Plus } from "lucide-react";
+import { Eye, Gauge, Plus, Radio } from "lucide-react";
 import { relevesApi } from "@/api/tracking";
 import { investissementsApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
-import type { ReleveCompteur, RelevePayload } from "@/api/types";
+import type {
+  LectureSNMP,
+  ReleveCompteur,
+  RelevePayload,
+} from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -46,6 +50,7 @@ export function RelevesPage() {
   const [detailTarget, setDetailTarget] = useState<ReleveCompteur | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RelevePayload>(EMPTY_FORM);
+  const [lecture, setLecture] = useState<LectureSNMP | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
 
@@ -69,6 +74,50 @@ export function RelevesPage() {
     enabled: modalOpen,
   });
 
+  const derniereLectureQuery = useQuery({
+    queryKey: [
+      "tracking",
+      "releves",
+      "derniere-lecture",
+      form.investissement_id,
+    ],
+    queryFn: () => relevesApi.derniereLecture(form.investissement_id),
+    enabled: modalOpen && form.investissement_id > 0,
+    staleTime: 0,
+  });
+
+  const lectureMutation = useMutation({
+    mutationFn: (investissementId: number) => relevesApi.lireSnmp(investissementId),
+    onSuccess: (resultat) => {
+      setLecture(resultat);
+      if (resultat.statut === "SUCCES" && resultat.compteur !== null) {
+        setForm((current) => ({
+          ...current,
+          compteur_fin: resultat.compteur as number,
+          compteur_debut:
+            current.compteur_debut > (resultat.compteur as number)
+              ? 0
+              : current.compteur_debut,
+          lecture_snmp_id: resultat.id,
+        }));
+        toast.success(
+          "Compteur lu par SNMP",
+          `${formatNumber(resultat.compteur)} pages relevées sur l'imprimante.`,
+        );
+      } else {
+        setForm((current) => ({ ...current, lecture_snmp_id: null }));
+        toast.error(
+          "Lecture SNMP impossible",
+          resultat.message || "L'imprimante n'a pas répondu.",
+        );
+      }
+    },
+    onError: (error) => {
+      setLecture(null);
+      toast.error("Lecture SNMP impossible", getErrorMessage(error));
+    },
+  });
+
   const mutation = useMutation({
     mutationFn: (payload: RelevePayload) => relevesApi.create(payload),
     onSuccess: async () => {
@@ -84,6 +133,7 @@ export function RelevesPage() {
 
   const openCreate = () => {
     setForm(EMPTY_FORM);
+    setLecture(null);
     setErrors({});
     setGlobalError(null);
     setModalOpen(true);
@@ -105,7 +155,15 @@ export function RelevesPage() {
       setErrors({ compteur_fin: "Le compteur de fin doit être supérieur ou égal au début." });
       return;
     }
-    mutation.mutate(form);
+    mutation.mutate({
+      ...form,
+      lecture_snmp_id:
+        lecture &&
+        lecture.statut === "SUCCES" &&
+        lecture.compteur === form.compteur_fin
+          ? lecture.id
+          : null,
+    });
   };
 
   const investissementOptions =
@@ -113,6 +171,13 @@ export function RelevesPage() {
       value: investissement.id,
       label: `${investissement.code_inventaire} · ${investissement.type_investissement.designation}`,
     })) ?? [];
+
+  const selectedInvestissement = investissementsQuery.data?.results.find(
+    (investissement) => investissement.id === form.investissement_id,
+  );
+  const snmpDisponible = Boolean(
+    selectedInvestissement?.snmp_actif && selectedInvestissement?.adresse_ip,
+  );
 
   const columns: Column<ReleveCompteur>[] = [
     {
@@ -158,6 +223,19 @@ export function RelevesPage() {
       align: "right",
       render: (row) => (
         <span className="badge badge--primary mono">{formatNumber(row.consommation)}</span>
+      ),
+    },
+    {
+      key: "source",
+      header: "Source",
+      render: (row) => (
+        <span
+          className={
+            row.source === "SNMP" ? "badge badge--success" : "badge"
+          }
+        >
+          {row.source_display}
+        </span>
       ),
     },
     {
@@ -277,17 +355,67 @@ export function RelevesPage() {
               <Select
                 id="investissement"
                 value={form.investissement_id || ""}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const investissementId = Number(event.target.value);
+                  setLecture(null);
                   setForm((current) => ({
                     ...current,
-                    investissement_id: Number(event.target.value),
-                  }))
-                }
+                    investissement_id: investissementId,
+                    lecture_snmp_id: null,
+                  }));
+                }}
               >
                 <option value="">Sélectionner un équipement…</option>
                 <SelectOptions options={investissementOptions} />
               </Select>
             </Field>
+
+            {form.investissement_id > 0 && (
+              <div className="snmp-panel">
+                <div className="snmp-panel__head">
+                  <div>
+                    <p className="snmp-panel__title">
+                      <Radio size={15} /> Lecture SNMP
+                    </p>
+                    <span className="help-text">
+                      {snmpDisponible
+                        ? `Imprimante interrogée sur ${selectedInvestissement?.adresse_ip}.`
+                        : "Supervision SNMP non configurée pour cet équipement : saisissez le compteur manuellement."}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Radio size={15} />}
+                    loading={lectureMutation.isPending}
+                    disabled={!snmpDisponible}
+                    onClick={() => lectureMutation.mutate(form.investissement_id)}
+                  >
+                    Lire le compteur
+                  </Button>
+                </div>
+
+                {lecture && lecture.statut === "SUCCES" && lecture.compteur !== null && (
+                  <div className="summary-box">
+                    Compteur lu le {formatDateTime(lecture.date_lecture)} :{" "}
+                    <strong>{formatNumber(lecture.compteur)}</strong> pages.
+                  </div>
+                )}
+                {lecture && lecture.statut === "ECHEC" && (
+                  <div className="summary-box summary-box--danger">
+                    {lecture.message || "La lecture SNMP a échoué."}
+                  </div>
+                )}
+                {!lecture && derniereLectureQuery.data?.lecture && (
+                  <p className="help-text">
+                    Dernière lecture réussie :{" "}
+                    {formatNumber(derniereLectureQuery.data.lecture.compteur)} pages le{" "}
+                    {formatDateTime(derniereLectureQuery.data.lecture.date_lecture)}.
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="field-row">
               <Field
@@ -406,6 +534,15 @@ export function RelevesPage() {
             <DetailItem
               label="Unité"
               value={detailTarget.investissement.type_investissement.unite_compteur}
+            />
+            <DetailItem label="Source" value={detailTarget.source_display} />
+            <DetailItem
+              label="Lecture SNMP"
+              value={
+                detailTarget.lecture_snmp_id
+                  ? `Lecture #${detailTarget.lecture_snmp_id}`
+                  : "—"
+              }
             />
             <DetailItem label="Enregistré le" value={formatDateTime(detailTarget.date_fin_periode)} />
           </DetailGrid>

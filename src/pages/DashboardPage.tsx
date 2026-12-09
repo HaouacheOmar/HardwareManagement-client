@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
-  AlertTriangle,
   ArrowRight,
   ArrowRightLeft,
   Gauge,
@@ -15,7 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { queryKeys } from "@/api/queryKeys";
-import { investissementsApi, consommablesApi, typesInvestissementApi, typesConsommableApi } from "@/api/catalog";
+import { investissementsApi, consommablesApi } from "@/api/catalog";
 import { affectationsApi, dotationsApi, approvisionnementsApi } from "@/api/inventory";
 import { installationsApi, retoursApi } from "@/api/tracking";
 import {
@@ -27,7 +26,6 @@ import { formatDateTime, formatNumber } from "@/lib/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatCard } from "@/components/ui/StatCard";
-import { Badge } from "@/components/ui/Badge";
 import { EmptyState, LoadingBlock } from "@/components/ui/EmptyState";
 import type { ReactNode } from "react";
 
@@ -52,16 +50,6 @@ export function DashboardPage() {
   const consommablesQuery = useQuery({
     queryKey: queryKeys.consommables({ page_size: 1 }),
     queryFn: () => consommablesApi.list({ page_size: 1 }),
-  });
-  const typesInvQuery = useQuery({
-    queryKey: queryKeys.typesInvestissement({ page_size: 100 }),
-    queryFn: () => typesInvestissementApi.list({ page_size: 100 }),
-    enabled: it,
-  });
-  const typesConsQuery = useQuery({
-    queryKey: queryKeys.typesConsommable({ page_size: 100 }),
-    queryFn: () => typesConsommableApi.list({ page_size: 100 }),
-    enabled: it,
   });
   const installationsQuery = useQuery({
     queryKey: queryKeys.installations({ actives: 1, page_size: 1 }),
@@ -92,23 +80,6 @@ export function DashboardPage() {
   const pendingReturns =
     retoursQuery.data?.results.filter((retour) => !retour.est_traite).length ??
     0;
-
-  const lowStock = [
-    ...(typesInvQuery.data?.results
-      .filter((type) => type.est_en_alerte)
-      .map((type) => ({
-        id: `inv-${type.id}`,
-        label: type.designation,
-        detail: `${type.quantite_stock_actuelle} en stock · seuil ${type.seuil_alerte}`,
-      })) ?? []),
-    ...(typesConsQuery.data?.results
-      .filter((type) => type.est_en_alerte)
-      .map((type) => ({
-        id: `cons-${type.id}`,
-        label: type.designation,
-        detail: `${type.quantite_stock_actuelle} en stock · seuil ${type.seuil_alerte}`,
-      })) ?? []),
-  ].slice(0, 5);
 
   const activities: Activity[] = [
     ...(approsQuery.data?.results.map((item) => ({
@@ -321,54 +292,6 @@ export function DashboardPage() {
               )}
             </CardBody>
           </Card>
-
-          {it && (
-          <Card>
-            <CardHeader
-              title="Alertes de stock"
-              subtitle="Références au niveau ou sous le seuil d'alerte"
-              actions={
-                lowStock.length > 0 ? (
-                  <Badge tone="warning" dot>
-                    {lowStock.length} alerte(s)
-                  </Badge>
-                ) : (
-                  <Badge tone="success" dot>
-                    Stock sain
-                  </Badge>
-                )
-              }
-            />
-            <CardBody>
-              {typesInvQuery.isLoading || typesConsQuery.isLoading ? (
-                <LoadingBlock rows={3} />
-              ) : lowStock.length === 0 ? (
-                <EmptyState
-                  icon={<Package size={24} />}
-                  title="Aucune alerte"
-                  text="Toutes les références sont au-dessus de leur seuil d'alerte."
-                />
-              ) : (
-                <div className="alert-list">
-                  {lowStock.map((alert) => (
-                    <div
-                      className="alert-item alert-item--warning"
-                      key={alert.id}
-                    >
-                      <span className="alert-item__icon">
-                        <AlertTriangle size={17} />
-                      </span>
-                      <div className="alert-item__body">
-                        <p className="alert-item__title">{alert.label}</p>
-                        <p className="alert-item__meta">{alert.detail}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-          )}
         </div>
 
         <div className="dashboard-column">
