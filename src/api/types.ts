@@ -351,12 +351,6 @@ export interface InvestissementPayload {
   numero_serie: string | null;
   date_acquisition: string;
   compteur_actuel: number | null;
-  adresse_ip?: string | null;
-  snmp_actif?: boolean;
-  snmp_port?: number;
-  snmp_version?: VersionSNMP;
-  snmp_community?: string;
-  snmp_oid_compteur?: string;
 }
 
 export interface ConsommablePayload {
@@ -404,6 +398,16 @@ export interface InstallationPayload {
   consommable_id: number;
   investissement_id: number;
   compteur_inv_debut: number;
+}
+
+export interface InstallationEquipementPayload {
+  investissement_id: number;
+  adresse_ip: string | null;
+  snmp_actif: boolean;
+  snmp_port: number;
+  snmp_version: VersionSNMP;
+  snmp_community?: string;
+  snmp_oid_compteur?: string;
 }
 
 export interface RetraitPayload {

@@ -1,11 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Plus, Wrench } from "lucide-react";
+import { Eye, Plus, Printer, Radio, Wrench } from "lucide-react";
 import { installationsApi } from "@/api/tracking";
 import { consommablesApi, investissementsApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
-import type { InstallationConsommable, InstallationPayload } from "@/api/types";
+import type {
+  InstallationConsommable,
+  InstallationEquipementPayload,
+  InstallationPayload,
+} from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -15,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
-import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
+import { Checkbox, Field, Input, Select, SelectOptions } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { Tabs } from "@/components/ui/Tabs";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
@@ -30,6 +34,16 @@ const EMPTY_FORM: InstallationPayload = {
   consommable_id: 0,
   investissement_id: 0,
   compteur_inv_debut: 0,
+};
+
+const EMPTY_EQUIPEMENT_FORM: InstallationEquipementPayload = {
+  investissement_id: 0,
+  adresse_ip: "",
+  snmp_actif: true,
+  snmp_port: 161,
+  snmp_version: "v2c",
+  snmp_community: "",
+  snmp_oid_compteur: "",
 };
 
 export function InstallationsPage() {
@@ -49,6 +63,16 @@ export function InstallationsPage() {
   const [form, setForm] = useState<InstallationPayload>(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [equipementModalOpen, setEquipementModalOpen] = useState(false);
+  const [equipementForm, setEquipementForm] = useState<InstallationEquipementPayload>(
+    EMPTY_EQUIPEMENT_FORM,
+  );
+  const [equipementErrors, setEquipementErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const [equipementGlobalError, setEquipementGlobalError] = useState<string | null>(
+    null,
+  );
 
   const query = useQuery({
     queryKey: queryKeys.installations({
@@ -79,6 +103,17 @@ export function InstallationsPage() {
     enabled: modalOpen,
   });
 
+  const imprimantesQuery = useQuery({
+    queryKey: queryKeys.investissements({
+      picker: true,
+      equipement: true,
+      statut: "AFFECTE",
+    }),
+    queryFn: () =>
+      investissementsApi.list({ statut: "AFFECTE", page_size: 100 }),
+    enabled: equipementModalOpen,
+  });
+
   const createMutation = useMutation({
     mutationFn: (payload: InstallationPayload) => installationsApi.create(payload),
     onSuccess: async () => {
@@ -93,6 +128,24 @@ export function InstallationsPage() {
     onError: (error) => {
       setErrors(getFieldErrors(error));
       setGlobalError(getErrorMessage(error));
+    },
+  });
+
+  const equipementMutation = useMutation({
+    mutationFn: (payload: InstallationEquipementPayload) =>
+      installationsApi.installerEquipement(payload),
+    onSuccess: async () => {
+      toast.success(
+        "Équipement installé",
+        "L'adresse IP et la supervision SNMP ont été enregistrées.",
+      );
+      setEquipementModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["tracking"] });
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    },
+    onError: (error) => {
+      setEquipementErrors(getFieldErrors(error));
+      setEquipementGlobalError(getErrorMessage(error));
     },
   });
 
@@ -130,6 +183,66 @@ export function InstallationsPage() {
     createMutation.mutate(form);
   };
 
+  const openEquipement = () => {
+    setEquipementForm(EMPTY_EQUIPEMENT_FORM);
+    setEquipementErrors({});
+    setEquipementGlobalError(null);
+    setEquipementModalOpen(true);
+  };
+
+  const equipements = (imprimantesQuery.data?.results ?? []).filter(
+    (investissement) =>
+      investissement.type_investissement.categorie === "IMPRIMANTE",
+  );
+
+  const handleEquipementChange = (investissementId: number) => {
+    const selected = equipements.find(
+      (investissement) => investissement.id === investissementId,
+    );
+    setEquipementForm((current) => ({
+      investissement_id: investissementId,
+      adresse_ip: selected?.adresse_ip ?? "",
+      snmp_actif: current.snmp_actif,
+      snmp_port: selected?.snmp_port ?? 161,
+      snmp_version: selected?.snmp_version ?? "v2c",
+      snmp_community: "",
+      snmp_oid_compteur: selected?.snmp_oid_compteur ?? "",
+    }));
+    setEquipementErrors({});
+    setEquipementGlobalError(null);
+  };
+
+  const handleEquipementSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setEquipementErrors({});
+    setEquipementGlobalError(null);
+    if (!equipementForm.investissement_id) {
+      setEquipementErrors({
+        investissement_id: "Sélectionnez l'équipement à installer.",
+      });
+      return;
+    }
+    if (equipementForm.snmp_actif && !equipementForm.adresse_ip?.trim()) {
+      setEquipementErrors({
+        adresse_ip:
+          "Renseignez l'adresse IP statique pour activer la supervision SNMP.",
+      });
+      return;
+    }
+
+    const payload: InstallationEquipementPayload = {
+      ...equipementForm,
+      adresse_ip: equipementForm.adresse_ip?.trim() || null,
+      snmp_oid_compteur: equipementForm.snmp_oid_compteur?.trim() || "",
+    };
+    if (!equipementForm.snmp_community?.trim()) {
+      delete payload.snmp_community;
+    } else {
+      payload.snmp_community = equipementForm.snmp_community.trim();
+    }
+    equipementMutation.mutate(payload);
+  };
+
   const consommableOptions =
     consommablesQuery.data?.results.map((consommable) => ({
       value: consommable.id,
@@ -142,6 +255,14 @@ export function InstallationsPage() {
       value: investissement.id,
       label: `${investissement.code_inventaire} · ${investissement.type_investissement.designation}`,
     })) ?? [];
+
+  const equipementOptions = equipements.map((investissement) => ({
+    value: investissement.id,
+    label: `${investissement.code_inventaire} · ${investissement.type_investissement.designation}`,
+    hint: investissement.adresse_ip
+      ? `IP ${investissement.adresse_ip}`
+      : "IP non attribuée",
+  }));
 
   const columns: Column<InstallationConsommable>[] = [
     {
@@ -240,12 +361,21 @@ export function InstallationsPage() {
       <PageHeader
         eyebrow="Suivi d'exploitation"
         title="Installations"
-        subtitle="Pose et retrait des consommables sur les équipements du parc."
+        subtitle="Installation des équipements (SNMP) et pose/retrait des consommables du parc."
         actions={
           canInstall ? (
-            <Button icon={<Plus size={17} />} onClick={openCreate}>
-              Installer un consommable
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                icon={<Printer size={17} />}
+                onClick={openEquipement}
+              >
+                Installer un équipement
+              </Button>
+              <Button icon={<Plus size={17} />} onClick={openCreate}>
+                Installer un consommable
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -301,6 +431,191 @@ export function InstallationsPage() {
           />
         )}
       </Card>
+
+      <Modal
+        open={equipementModalOpen}
+        onClose={() => setEquipementModalOpen(false)}
+        title="Installer un équipement"
+        subtitle="Attribuez son adresse IP statique et configurez la supervision SNMP de l'imprimante."
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => setEquipementModalOpen(false)}
+              disabled={equipementMutation.isPending}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              form="equipement-installation-form"
+              loading={equipementMutation.isPending}
+            >
+              Enregistrer l'installation
+            </Button>
+          </>
+        }
+      >
+        <form id="equipement-installation-form" onSubmit={handleEquipementSubmit}>
+          {equipementGlobalError && (
+            <div className="error-state form-error-banner" role="alert">
+              <span>{equipementGlobalError}</span>
+            </div>
+          )}
+          <div className="stack">
+            <Field
+              label="Imprimante à installer"
+              htmlFor="equipement"
+              required
+              error={equipementErrors.investissement_id}
+              hint="Seules les imprimantes affectées à votre département sont proposées."
+            >
+              <Select
+                id="equipement"
+                value={equipementForm.investissement_id || ""}
+                onChange={(event) =>
+                  handleEquipementChange(Number(event.target.value))
+                }
+                disabled={imprimantesQuery.isLoading}
+              >
+                <option value="">Sélectionner une imprimante…</option>
+                <SelectOptions options={equipementOptions} />
+              </Select>
+            </Field>
+
+            {imprimantesQuery.isSuccess && equipements.length === 0 && (
+              <div className="summary-box summary-box--danger">
+                <span>
+                  Aucune imprimante affectée à votre département. Affectez d'abord
+                  l'équipement depuis la rubrique Équipements.
+                </span>
+              </div>
+            )}
+
+            <div className="snmp-panel">
+              <div className="snmp-panel__head">
+                <div>
+                  <p className="snmp-panel__title">
+                    <Radio size={15} /> Supervision SNMP
+                  </p>
+                  <span className="help-text">
+                    L'adresse IP doit être statique et réservée à cette imprimante.
+                  </span>
+                </div>
+                <Checkbox
+                  label="Activer la lecture automatique du compteur"
+                  checked={equipementForm.snmp_actif}
+                  onChange={(event) =>
+                    setEquipementForm((current) => ({
+                      ...current,
+                      snmp_actif: event.target.checked,
+                    }))
+                  }
+                />
+              </div>
+
+              <div className="field-row">
+                <Field
+                  label="Adresse IP"
+                  htmlFor="equipement_ip"
+                  required={equipementForm.snmp_actif}
+                  error={equipementErrors.adresse_ip}
+                >
+                  <Input
+                    id="equipement_ip"
+                    value={equipementForm.adresse_ip ?? ""}
+                    placeholder="192.168.10.24"
+                    onChange={(event) =>
+                      setEquipementForm((current) => ({
+                        ...current,
+                        adresse_ip: event.target.value,
+                      }))
+                    }
+                  />
+                </Field>
+                <Field
+                  label="Port SNMP"
+                  htmlFor="equipement_snmp_port"
+                  error={equipementErrors.snmp_port}
+                >
+                  <Input
+                    id="equipement_snmp_port"
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={equipementForm.snmp_port}
+                    onChange={(event) =>
+                      setEquipementForm((current) => ({
+                        ...current,
+                        snmp_port: Number(event.target.value),
+                      }))
+                    }
+                  />
+                </Field>
+              </div>
+
+              <div className="field-row">
+                <Field
+                  label="Version SNMP"
+                  htmlFor="equipement_snmp_version"
+                >
+                  <Select
+                    id="equipement_snmp_version"
+                    value={equipementForm.snmp_version}
+                    onChange={(event) =>
+                      setEquipementForm((current) => ({
+                        ...current,
+                        snmp_version: event.target.value as "v2c",
+                      }))
+                    }
+                  >
+                    <option value="v2c">v2c (communauté)</option>
+                    <option value="v3" disabled>
+                      v3 (bientôt pris en charge)
+                    </option>
+                  </Select>
+                </Field>
+                <Field
+                  label="Communauté SNMP"
+                  htmlFor="equipement_snmp_community"
+                  hint="Laisser vide pour conserver la communauté actuelle."
+                >
+                  <Input
+                    id="equipement_snmp_community"
+                    type="password"
+                    autoComplete="off"
+                    value={equipementForm.snmp_community ?? ""}
+                    onChange={(event) =>
+                      setEquipementForm((current) => ({
+                        ...current,
+                        snmp_community: event.target.value,
+                      }))
+                    }
+                  />
+                </Field>
+              </div>
+
+              <Field
+                label="OID du compteur"
+                htmlFor="equipement_snmp_oid"
+                hint="Laisser vide pour utiliser l'OID standard Printer MIB (1.3.6.1.2.1.43.10.2.1.4.1.1)."
+              >
+                <Input
+                  id="equipement_snmp_oid"
+                  value={equipementForm.snmp_oid_compteur ?? ""}
+                  placeholder="1.3.6.1.2.1.43.10.2.1.4.1.1"
+                  onChange={(event) =>
+                    setEquipementForm((current) => ({
+                      ...current,
+                      snmp_oid_compteur: event.target.value,
+                    }))
+                  }
+                />
+              </Field>
+            </div>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         open={modalOpen}

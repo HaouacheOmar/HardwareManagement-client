@@ -25,6 +25,7 @@ d'exploitation.
    - [UC-07 Affecter des équipements à un département](#uc-07--affecter-des-équipements-à-un-département)
    - [UC-08 Doter un département en consommables](#uc-08--doter-un-département-en-consommables)
    - [UC-09 Installer un consommable sur un équipement](#uc-09--installer-un-consommable-sur-un-équipement)
+   - [UC-09 bis Installer un équipement (supervision SNMP)](#uc-09-bis--installer-un-équipement-supervision-snmp)
    - [UC-10 Retirer un consommable](#uc-10--retirer-un-consommable)
    - [UC-11 Enregistrer un relevé de compteur](#uc-11--enregistrer-un-relevé-de-compteur)
    - [UC-12 Déclarer un retour de consommable](#uc-12--déclarer-un-retour-de-consommable)
@@ -109,6 +110,7 @@ avec l'option « Tous les départements ».
 | Créer une affectation / dotation | ❌ | ✅ | ❌ |
 | Consulter les affectations / dotations | ✅ | ✅ | ✅ (destinataire) |
 | Installer un consommable | ❌ | ✅ | ✅ (son département) |
+| Installer un équipement (SNMP) | ❌ | ✅ | ✅ (son département) |
 | Retirer un consommable | ❌ | ✅ | ❌ |
 | Enregistrer un relevé | ❌ | ✅ | ✅ (ses équipements) |
 | Déclarer un retour | ✅ | ✅ | ✅ |
@@ -274,16 +276,11 @@ compatibilité conditionne l'installation d'un consommable sur ce modèle.
 3. Renseigner le **Numéro de série**, la **Date d'acquisition**, le
    **Compteur actuel** et, si l'appareil est déjà remis, le
    **Département détenteur**.
-4. Pour une imprimante, renseigner la section **Supervision SNMP** :
-   - cocher **Activer la lecture automatique du compteur** ;
-   - saisir l'**Adresse IP** statique réservée à l'imprimante (unique dans
-     le parc) et le **Port SNMP** (161 par défaut) ;
-   - choisir la **Version SNMP** (`v2c` pour le moment) et, si besoin, la
-     **Communauté SNMP** (laisser vide pour conserver la valeur existante ou
-     utiliser `public`) ;
-   - laisser l'**OID du compteur** vide pour l'OID standard Printer MIB
-     (`1.3.6.1.2.1.43.10.2.1.4.1.1`).
-5. Cliquer sur **Créer l'équipement**.
+4. Cliquer sur **Créer l'équipement**.
+
+La **Supervision SNMP** ne se configure plus dans le formulaire de la fiche :
+elle se renseigne depuis la rubrique **Installations** (voir UC-09 bis). La
+fiche reste en lecture seule sur l'adresse IP et l'état de la supervision.
 
 **Consulter** : icône œil → fiche avec modèle, marque, référence, série,
 acquisition, statut, département, compteur, adresse IP et état de la
@@ -459,6 +456,39 @@ cours.
 - Le type de consommable est **compatible** avec le modèle d'équipement
   (matrice de compatibilités).
 - Le compteur de pose est supérieur ou égal au compteur actuel (RG-03).
+
+---
+
+### UC-09 bis — Installer un équipement (supervision SNMP)
+
+**Qui** : gestionnaire de stock, ou employé pour les équipements de son propre
+département.
+**Où** : *Suivi d'exploitation → Installations*.
+
+1. Cliquer sur **Installer un équipement**.
+2. Choisir l'**Imprimante à installer** : seules les imprimantes **Affectées**
+   visibles par l'utilisateur sont proposées (tout le parc pour le gestionnaire
+   de stock IT, son département pour un employé).
+3. Cocher **Activer la lecture automatique du compteur**.
+4. Renseigner l'**Adresse IP** statique (obligatoire si la supervision est
+   active, unique dans le parc) et le **Port SNMP** (161 par défaut).
+5. Choisir la **Version SNMP** (`v2c` pour le moment) et, si besoin, la
+   **Communauté SNMP** (laisser vide pour conserver la communauté existante).
+6. Laisser l'**OID du compteur** vide pour l'OID standard Printer MIB
+   (`1.3.6.1.2.1.43.10.2.1.4.1.1`).
+7. Cliquer sur **Enregistrer l'installation**.
+
+**Résultat** : l'adresse IP et la configuration SNMP sont enregistrées sur
+l'équipement. Il devient disponible dans le panneau **Lecture SNMP** des
+relevés (UC-11).
+
+**Règles**
+
+- Un employé ne peut installer que les équipements de **son département** ; le
+  serveur revérifie ce cloisonnement.
+- L'adresse IP est **unique** dans le parc.
+- Le numéro de série lu est vérifié à chaque lecture SNMP.
+- Désactiver la supervision conserve l'adresse IP et la communauté existantes.
 
 ---
 
@@ -757,7 +787,7 @@ Dotation (consommable) ───────────────────
 | « Le compteur de début ne peut pas être inférieur… » | Compteur incohérent (RG-03) | Saisir un compteur ≥ dernier compteur validé. |
 | « Lecture SNMP impossible — Aucune réponse… » | Imprimante hors tension, IP erronée, port fermé ou communauté incorrecte | Vérifier l'IP statique, le port 161 et la communauté ; saisir le compteur manuellement en attendant. |
 | « IP incohérente : l'imprimante interrogée déclare… » | Adresse IP réattribuée à un autre appareil | Corriger l'adresse IP de la fiche équipement ; la lecture a été journalisée en échec. |
-| Bouton **Lire le compteur** désactivé | Supervision SNMP non activée ou adresse IP absente | Modifier la fiche équipement et renseigner la section **Supervision SNMP**. |
+| Bouton **Lire le compteur** désactivé | Supervision SNMP non activée ou adresse IP absente | Utiliser **Installations → Installer un équipement** pour renseigner l'adresse IP et activer la supervision. |
 | « Le consommable et l'équipement doivent appartenir au même département » | Dotation et équipement dans des départements différents | Doter le consommable au département détenteur de l'équipement. |
 | « Vous ne pouvez retourner qu'un consommable doté à votre département » | Pièce d'un autre département | Déclarer le retour depuis un compte du département concerné. |
 | Aucun équipement dans la modale d'affectation | Aucun appareil **En stock** | Approvisionner ou récupérer un équipement. |

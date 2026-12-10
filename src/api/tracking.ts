@@ -2,7 +2,9 @@ import { get, post } from "./client";
 import type {
   DiagnosticPayload,
   InstallationConsommable,
+  InstallationEquipementPayload,
   InstallationPayload,
+  Investissement,
   LectureSNMP,
   ListParams,
   Paginated,
@@ -20,6 +22,8 @@ export const installationsApi = {
     get<InstallationConsommable>(`/tracking/installations/${id}/`),
   create: (payload: InstallationPayload) =>
     post<InstallationConsommable>("/tracking/installations/", payload),
+  installerEquipement: (payload: InstallationEquipementPayload) =>
+    post<Investissement>("/tracking/installations/equipement/", payload),
   retirer: (id: number, payload: RetraitPayload) =>
     post<InstallationConsommable>(
       `/tracking/installations/${id}/retirer/`,
