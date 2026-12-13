@@ -9,6 +9,7 @@ import type {
   InstallationConsommable,
   InstallationEquipementPayload,
   InstallationPayload,
+  VersionSNMP,
 } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
@@ -565,11 +566,14 @@ export function InstallationsPage() {
                     onChange={(event) =>
                       setEquipementForm((current) => ({
                         ...current,
-                        snmp_version: event.target.value as "v2c",
+                        snmp_version: event.target.value as VersionSNMP,
                       }))
                     }
                   >
                     <option value="v2c">v2c (communauté)</option>
+                    <option value="v1">
+                      v1 (communauté, imprimantes anciennes)
+                    </option>
                     <option value="v3" disabled>
                       v3 (bientôt pris en charge)
                     </option>

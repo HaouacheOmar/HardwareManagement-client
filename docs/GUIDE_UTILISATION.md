@@ -472,7 +472,8 @@ département.
 3. Cocher **Activer la lecture automatique du compteur**.
 4. Renseigner l'**Adresse IP** statique (obligatoire si la supervision est
    active, unique dans le parc) et le **Port SNMP** (161 par défaut).
-5. Choisir la **Version SNMP** (`v2c` pour le moment) et, si besoin, la
+5. Choisir la **Version SNMP** : `v2c` par défaut, ou `v1` pour les
+   imprimantes anciennes qui n'exposent que SNMPv1. Renseigner si besoin la
    **Communauté SNMP** (laisser vide pour conserver la communauté existante).
 6. Laisser l'**OID du compteur** vide pour l'OID standard Printer MIB
    (`1.3.6.1.2.1.43.10.2.1.4.1.1`).
@@ -785,7 +786,7 @@ Dotation (consommable) ───────────────────
 | `409 transition_statut_invalide` | Ordre des statuts non respecté | Vérifier le statut actuel (doté avant installation, affecté avant pose…). |
 | `400 Stock insuffisant` | Quantité supérieure au stock | Réapprovisionner ou réduire la quantité. |
 | « Le compteur de début ne peut pas être inférieur… » | Compteur incohérent (RG-03) | Saisir un compteur ≥ dernier compteur validé. |
-| « Lecture SNMP impossible — Aucune réponse… » | Imprimante hors tension, IP erronée, port fermé ou communauté incorrecte | Vérifier l'IP statique, le port 161 et la communauté ; saisir le compteur manuellement en attendant. |
+| « Lecture SNMP impossible — Aucune réponse… » | Imprimante hors tension, IP erronée, port fermé, communauté incorrecte ou version SNMP désactivée sur l'appareil | Vérifier l'IP statique, le port 161 et la communauté. Si l'appareil n'a que SNMPv1 activé (page de configuration « Règles SNMP »), choisir la version **v1** dans **Installer un équipement**. Saisir le compteur manuellement en attendant. |
 | « IP incohérente : l'imprimante interrogée déclare… » | Adresse IP réattribuée à un autre appareil | Corriger l'adresse IP de la fiche équipement ; la lecture a été journalisée en échec. |
 | Bouton **Lire le compteur** désactivé | Supervision SNMP non activée ou adresse IP absente | Utiliser **Installations → Installer un équipement** pour renseigner l'adresse IP et activer la supervision. |
 | « Le consommable et l'équipement doivent appartenir au même département » | Dotation et équipement dans des départements différents | Doter le consommable au département détenteur de l'équipement. |

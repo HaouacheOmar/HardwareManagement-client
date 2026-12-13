@@ -137,7 +137,7 @@ export interface TypeConsommableSummary {
   est_tracable_unitairement: boolean;
 }
 
-export type VersionSNMP = "v2c" | "v3";
+export type VersionSNMP = "v1" | "v2c" | "v3";
 
 export interface Investissement {
   id: number;
