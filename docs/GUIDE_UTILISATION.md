@@ -31,6 +31,7 @@ d'exploitation.
    - [UC-12 Déclarer un retour de consommable](#uc-12--déclarer-un-retour-de-consommable)
    - [UC-13 Diagnostiquer et clôturer un retour](#uc-13--diagnostiquer-et-clôturer-un-retour)
    - [UC-14 Consulter le tableau de bord](#uc-14--consulter-le-tableau-de-bord)
+   - [UC-14 bis Consulter ses notifications](#uc-14-bis--consulter-ses-notifications)
    - [UC-15 Modifier son profil / son mot de passe](#uc-15--modifier-son-profil--son-mot-de-passe)
 4. [Parcours complet de bout en bout](#4-parcours-complet-de-bout-en-bout)
 5. [Règles métier et transitions](#5-règles-métier-et-transitions)
@@ -109,6 +110,7 @@ avec l'option « Tous les départements ».
 | Enregistrer un approvisionnement | ✅ | ✅ | ❌ |
 | Créer une affectation / dotation | ✅ | ✅ | ❌ |
 | Consulter les affectations / dotations | ✅ | ✅ | ✅ (destinataire) |
+| Consulter ses notifications | ✅ | ✅ | ✅ (son département) |
 | Installer un consommable | ✅ | ✅ | ✅ (son département) |
 | Installer un équipement (SNMP) | ✅ | ✅ | ✅ (son département) |
 | Retirer un consommable | ✅ | ✅ | ❌ |
@@ -641,6 +643,32 @@ L'option `--equipement` prend l'identifiant technique de l'équipement.
 | Mon périmètre | Synthèse des équipements et consommables du département (employés). |
 
 Cliquer sur **Tout voir** ou sur une alerte pour ouvrir l'écran correspondant.
+
+---
+
+### UC-14 bis — Consulter ses notifications
+
+**Qui** : tout compte employé actif.
+**Où** : cloche **Notifications** dans la barre supérieure.
+
+1. La cloche affiche un badge avec le nombre de notifications non lues.
+2. L'ouvrir pour voir les derniers mouvements reçus par le département :
+   - **Équipement affecté** : un bon d'affectation a été enregistré pour le
+     département (bon AFF, équipements concernés, date) ;
+   - **Consommable doté** : un bon de dotation a été enregistré pour le
+     département (bon DOT, types et quantités, date).
+3. Cliquer sur une notification ouvre l'écran **Affectations** ou **Dotations**
+   correspondant et la marque comme lue.
+4. **Tout lire** marque toutes les notifications comme lues.
+
+**À savoir**
+
+- Tous les employés du département destinataire voient la notification, pas
+  seulement l'employé transmetteur.
+- Les comptes du service informatique retrouvent en plus les **alertes de
+  seuil de stock** dans la même cloche.
+- L'état lu/non lu est conservé dans le navigateur pour chaque compte. La liste
+  est rafraîchie automatiquement toutes les minutes.
 
 ---
 
