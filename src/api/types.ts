@@ -215,6 +215,7 @@ export interface Affectation {
   employe_operateur: EmployeSummary;
   employe_transmetteur: EmployeSummary;
   date_affectation: string;
+  transporteur: string;
   observation: string | null;
   lignes: LigneAffectation[];
 }
@@ -237,6 +238,7 @@ export interface Dotation {
   employe_operateur: EmployeSummary;
   employe_transmetteur: EmployeSummary;
   date_dotation: string;
+  transporteur: string;
   observation: string | null;
   lignes: LigneDotation[];
   attributions: AttributionConsommable[];
@@ -378,6 +380,7 @@ export interface AffectationPayload {
   dept_source_id: number;
   dept_destinataire_id: number;
   employe_transmetteur_id: number;
+  transporteur?: string | null;
   observation?: string | null;
   investissement_ids: number[];
 }
@@ -386,6 +389,7 @@ export interface DotationPayload {
   dept_source_id: number;
   dept_destinataire_id: number;
   employe_transmetteur_id: number;
+  transporteur?: string | null;
   observation?: string | null;
   lignes: Array<{
     type_consommable_id: number;

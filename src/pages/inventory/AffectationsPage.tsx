@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
-import { Field, Select, SelectOptions, Textarea } from "@/components/ui/Field";
+import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { CheckboxList } from "@/components/ui/CheckboxList";
@@ -43,6 +43,7 @@ export function AffectationsPage() {
   const [deptSourceId, setDeptSourceId] = useState(0);
   const [deptDestinataireId, setDeptDestinataireId] = useState(0);
   const [transmetteurId, setTransmetteurId] = useState(0);
+  const [transporteur, setTransporteur] = useState("");
   const [observation, setObservation] = useState("");
   const [selectedInvestissements, setSelectedInvestissements] = useState<number[]>([]);
   const [equipSearch, setEquipSearch] = useState("");
@@ -113,6 +114,7 @@ export function AffectationsPage() {
     setDeptSourceId(defaultSource);
     setDeptDestinataireId(firstDest);
     setTransmetteurId(user?.id ?? 0);
+    setTransporteur("");
     setObservation("");
     setSelectedInvestissements([]);
     setEquipSearch("");
@@ -150,6 +152,7 @@ export function AffectationsPage() {
       dept_source_id: deptSourceId,
       dept_destinataire_id: deptDestinataireId,
       employe_transmetteur_id: transmetteurId,
+      transporteur: transporteur.trim() || null,
       observation: observation.trim() || null,
       investissement_ids: selectedInvestissements,
     });
@@ -403,6 +406,20 @@ export function AffectationsPage() {
                 <SelectOptions options={transmetteurOptions} />
               </Select>
             </Field>
+            <Field
+              label="Transporteur"
+              htmlFor="transporteur"
+              error={errors.transporteur}
+              className="field--full"
+            >
+              <Input
+                id="transporteur"
+                value={transporteur}
+                onChange={(event) => setTransporteur(event.target.value)}
+                placeholder="Chronopost, transport interne…"
+                maxLength={255}
+              />
+            </Field>
             <Field label="Observation" htmlFor="observation" className="field--full">
               <Textarea
                 id="observation"
@@ -479,6 +496,7 @@ export function AffectationsPage() {
               <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur.nom_complet} />
               <DetailItem label="Opérateur" value={detailTarget.employe_operateur.nom_complet} />
               <DetailItem label="Date" value={formatDateTime(detailTarget.date_affectation)} />
+              <DetailItem label="Transporteur" value={detailTarget.transporteur || "—"} />
               <DetailItem label="Observation" value={detailTarget.observation || "—"} />
             </DetailGrid>
             <div className="divider" />

@@ -106,15 +106,15 @@ avec l'option « Tous les départements ».
 | Accéder au catalogue | ✅ | ✅ | ❌ |
 | Gérer départements et employés | ✅ | ❌ | ❌ |
 | Créer/modifier le catalogue | ✅ | ✅ | ❌ |
-| Enregistrer un approvisionnement | ❌ | ✅ | ❌ |
-| Créer une affectation / dotation | ❌ | ✅ | ❌ |
+| Enregistrer un approvisionnement | ✅ | ✅ | ❌ |
+| Créer une affectation / dotation | ✅ | ✅ | ❌ |
 | Consulter les affectations / dotations | ✅ | ✅ | ✅ (destinataire) |
-| Installer un consommable | ❌ | ✅ | ✅ (son département) |
-| Installer un équipement (SNMP) | ❌ | ✅ | ✅ (son département) |
-| Retirer un consommable | ❌ | ✅ | ❌ |
-| Enregistrer un relevé | ❌ | ✅ | ✅ (ses équipements) |
+| Installer un consommable | ✅ | ✅ | ✅ (son département) |
+| Installer un équipement (SNMP) | ✅ | ✅ | ✅ (son département) |
+| Retirer un consommable | ✅ | ✅ | ❌ |
+| Enregistrer un relevé | ✅ | ✅ | ✅ (ses équipements) |
 | Déclarer un retour | ✅ | ✅ | ✅ |
-| Diagnostiquer un retour | ❌ | ✅ | ❌ |
+| Diagnostiquer un retour | ✅ | ✅ | ❌ |
 | Consulter son profil / changer son mot de passe | ✅ | ✅ | ✅ |
 
 > Les boutons d'action ne s'affichent que si le rôle le permet. Une URL saisie
@@ -314,7 +314,7 @@ supervision SNMP.
 
 ### UC-06 — Enregistrer un approvisionnement
 
-**Qui** : gestionnaire de stock (service IT).
+**Qui** : administrateur IT ou gestionnaire de stock (service IT).
 **Où** : *Mouvements → Approvisionnements*.
 
 1. Cliquer sur **Nouvel approvisionnement**.
@@ -358,17 +358,19 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 
 ### UC-07 — Affecter des équipements à un département
 
-**Qui** : gestionnaire de stock.
+**Qui** : administrateur IT ou gestionnaire de stock.
 **Où** : *Mouvements → Affectations*.
 
 1. Cliquer sur **Nouvelle affectation**.
 2. Vérifier le **Département émetteur** (le service IT est préselectionné).
 3. Choisir le **Département destinataire** (différent de l'émetteur).
 4. Choisir l'**Employé transmetteur**.
-5. Renseigner une **Observation** (contexte, référence de commande…).
-6. Dans **Équipements en stock**, rechercher puis cocher un ou plusieurs
+5. Renseigner si besoin le **Transporteur** (texte libre : coursier, service
+   interne, prestataire…). Ce nom n'est pas lié à un employé en base.
+6. Renseigner une **Observation** (contexte, référence de commande…).
+7. Dans **Équipements en stock**, rechercher puis cocher un ou plusieurs
    appareils.
-7. Cliquer sur **Créer le bon**.
+8. Cliquer sur **Créer le bon**.
 
 **Résultat**
 
@@ -399,21 +401,22 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 
 ### UC-08 — Doter un département en consommables
 
-**Qui** : gestionnaire de stock.
+**Qui** : administrateur IT ou gestionnaire de stock.
 **Où** : *Mouvements → Dotations*.
 
 1. Cliquer sur **Nouvelle dotation**.
 2. Vérifier l'émetteur (IT), choisir le **Département destinataire** et
    l'**Employé transmetteur**.
-3. Renseigner une **Observation**.
-4. Pour chaque type de consommable, ajouter une ligne :
+3. Renseigner si besoin le **Transporteur** (texte libre).
+4. Renseigner une **Observation**.
+5. Pour chaque type de consommable, ajouter une ligne :
    - choisir le **Type de consommable** ;
    - saisir la **Quantité** ;
    - si le type est **traçable**, cocher exactement autant d'unités **En stock**
      que la quantité ;
    - si le type est **non traçable**, aucune unité à cocher.
-5. Utiliser le bouton d'ajout pour cumuler plusieurs lignes.
-6. Cliquer sur **Créer le bon**.
+6. Utiliser le bouton d'ajout pour cumuler plusieurs lignes.
+7. Cliquer sur **Créer le bon**.
 
 **Résultat**
 
@@ -432,8 +435,8 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 
 ### UC-09 — Installer un consommable sur un équipement
 
-**Qui** : gestionnaire de stock, ou employé pour les consommables et équipements
-de son propre département.
+**Qui** : administrateur IT, gestionnaire de stock, ou employé pour les
+consommables et équipements de son propre département.
 **Où** : *Suivi d'exploitation → Installations*.
 
 1. Cliquer sur **Installer un consommable**.
@@ -451,8 +454,8 @@ cours.
 - Le consommable est au statut **Doté**.
 - L'équipement est au statut **Affecté**.
 - Le consommable et l'équipement appartiennent au **même département**.
-- Un employé ne peut installer que pour **son département** (le gestionnaire de
-  stock IT agit sur tout le parc).
+- Un employé ne peut installer que pour **son département** (l'administrateur IT
+  et le gestionnaire de stock IT agissent sur tout le parc).
 - Le type de consommable est **compatible** avec le modèle d'équipement
   (matrice de compatibilités).
 - Le compteur de pose est supérieur ou égal au compteur actuel (RG-03).
@@ -461,14 +464,15 @@ cours.
 
 ### UC-09 bis — Installer un équipement (supervision SNMP)
 
-**Qui** : gestionnaire de stock, ou employé pour les équipements de son propre
-département.
+**Qui** : administrateur IT, gestionnaire de stock, ou employé pour les
+équipements de son propre département.
 **Où** : *Suivi d'exploitation → Installations*.
 
 1. Cliquer sur **Installer un équipement**.
 2. Choisir l'**Imprimante à installer** : seules les imprimantes **Affectées**
-   visibles par l'utilisateur sont proposées (tout le parc pour le gestionnaire
-   de stock IT, son département pour un employé).
+   visibles par l'utilisateur sont proposées (tout le parc pour
+   l'administrateur IT et le gestionnaire de stock IT, son département pour un
+   employé).
 3. Cocher **Activer la lecture automatique du compteur**.
 4. Renseigner l'**Adresse IP** statique (obligatoire si la supervision est
    active, unique dans le parc) et le **Port SNMP** (161 par défaut).
@@ -495,7 +499,7 @@ relevés (UC-11).
 
 ### UC-10 — Retirer un consommable
 
-**Qui** : gestionnaire de stock.
+**Qui** : administrateur IT ou gestionnaire de stock.
 **Où** : *Suivi d'exploitation → Installations*.
 
 1. Sur l'installation **Active**, cliquer sur l'icône de retrait (clé).
@@ -509,8 +513,8 @@ renseignés) et le consommable passe au statut **Consommé**.
 
 ### UC-11 — Enregistrer un relevé de compteur
 
-**Qui** : gestionnaire de stock, ou employé pour les équipements affectés à son
-propre département.
+**Qui** : administrateur IT, gestionnaire de stock, ou employé pour les
+équipements affectés à son propre département.
 **Où** : *Suivi d'exploitation → Relevés compteurs*.
 
 1. Cliquer sur **Nouveau relevé**.
@@ -588,7 +592,7 @@ L'option `--equipement` prend l'identifiant technique de l'équipement.
 
 ### UC-13 — Diagnostiquer et clôturer un retour
 
-**Qui** : gestionnaire de stock.
+**Qui** : administrateur IT ou gestionnaire de stock.
 **Où** : *Suivi d'exploitation → Retours & diagnostic → onglet En attente*.
 
 1. Cliquer sur l'icône stéthoscope (**Diagnostiquer**) de la ligne.

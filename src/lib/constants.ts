@@ -138,10 +138,17 @@ export function canManageCatalog(
   return user?.role === "ADMIN_IT" || user?.role === "GESTIONNAIRE_STOCK";
 }
 
+/**
+ * Opérations de stock : réservées à l'administrateur IT et au gestionnaire de
+ * stock du service informatique, sur l'ensemble du parc.
+ */
 export function canManageStock(
   user: EmployeProfile | null | undefined,
 ): boolean {
-  return user?.role === "GESTIONNAIRE_STOCK" && isItDepartment(user);
+  return (
+    (user?.role === "ADMIN_IT" || user?.role === "GESTIONNAIRE_STOCK") &&
+    isItDepartment(user)
+  );
 }
 
 export function canReportReturn(

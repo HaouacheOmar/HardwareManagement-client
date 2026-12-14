@@ -60,6 +60,7 @@ export function DotationsPage() {
   const [deptSourceId, setDeptSourceId] = useState(0);
   const [deptDestinataireId, setDeptDestinataireId] = useState(0);
   const [transmetteurId, setTransmetteurId] = useState(0);
+  const [transporteur, setTransporteur] = useState("");
   const [observation, setObservation] = useState("");
   const [lines, setLines] = useState<DotationLineState[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -121,6 +122,7 @@ export function DotationsPage() {
     setDeptSourceId(defaultSource);
     setDeptDestinataireId(firstDest);
     setTransmetteurId(user?.id ?? 0);
+    setTransporteur("");
     setObservation("");
     setLines([newLine(typesQuery.data?.results[0]?.id ?? 0)]);
     setErrors({});
@@ -168,6 +170,7 @@ export function DotationsPage() {
       dept_source_id: deptSourceId,
       dept_destinataire_id: deptDestinataireId,
       employe_transmetteur_id: transmetteurId,
+      transporteur: transporteur.trim() || null,
       observation: observation.trim() || null,
       lignes: lines.map((line) => ({
         type_consommable_id: line.typeId,
@@ -417,6 +420,20 @@ export function DotationsPage() {
                 <SelectOptions options={transmetteurOptions} />
               </Select>
             </Field>
+            <Field
+              label="Transporteur"
+              htmlFor="transporteur"
+              error={errors.transporteur}
+              className="field--full"
+            >
+              <Input
+                id="transporteur"
+                value={transporteur}
+                onChange={(event) => setTransporteur(event.target.value)}
+                placeholder="Chronopost, transport interne…"
+                maxLength={255}
+              />
+            </Field>
             <Field label="Observation" htmlFor="observation" className="field--full">
               <Textarea
                 id="observation"
@@ -489,6 +506,7 @@ export function DotationsPage() {
               <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur.nom_complet} />
               <DetailItem label="Opérateur" value={detailTarget.employe_operateur.nom_complet} />
               <DetailItem label="Date" value={formatDateTime(detailTarget.date_dotation)} />
+              <DetailItem label="Transporteur" value={detailTarget.transporteur || "—"} />
               <DetailItem label="Observation" value={detailTarget.observation || "—"} />
             </DetailGrid>
             <div className="divider" />
