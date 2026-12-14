@@ -187,6 +187,11 @@
   cursor: not-allowed;
 }
 
+.input[readonly] {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
 .textarea {
   min-height: 96px;
   resize: vertical;

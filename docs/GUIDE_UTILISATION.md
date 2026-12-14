@@ -364,7 +364,8 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 **Où** : *Mouvements → Affectations*.
 
 1. Cliquer sur **Nouvelle affectation**.
-2. Vérifier le **Département émetteur** (le service IT est préselectionné).
+2. Le **Département émetteur** est fixé au **service informatique** : il n'est
+   pas modifiable (seul l'IT émet les bons).
 3. Choisir le **Département destinataire** (différent de l'émetteur).
 4. Choisir l'**Employé transmetteur**.
 5. Renseigner si besoin le **Transporteur** (texte libre : coursier, service
@@ -407,18 +408,19 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 **Où** : *Mouvements → Dotations*.
 
 1. Cliquer sur **Nouvelle dotation**.
-2. Vérifier l'émetteur (IT), choisir le **Département destinataire** et
-   l'**Employé transmetteur**.
-3. Renseigner si besoin le **Transporteur** (texte libre).
-4. Renseigner une **Observation**.
-5. Pour chaque type de consommable, ajouter une ligne :
+2. Le **Département émetteur** est fixé au **service informatique** : il n'est
+   pas modifiable.
+3. Choisir le **Département destinataire** et l'**Employé transmetteur**.
+4. Renseigner si besoin le **Transporteur** (texte libre).
+5. Renseigner une **Observation**.
+6. Pour chaque type de consommable, ajouter une ligne :
    - choisir le **Type de consommable** ;
    - saisir la **Quantité** ;
    - si le type est **traçable**, cocher exactement autant d'unités **En stock**
      que la quantité ;
    - si le type est **non traçable**, aucune unité à cocher.
-6. Utiliser le bouton d'ajout pour cumuler plusieurs lignes.
-7. Cliquer sur **Créer le bon**.
+7. Utiliser le bouton d'ajout pour cumuler plusieurs lignes.
+8. Cliquer sur **Créer le bon**.
 
 **Résultat**
 

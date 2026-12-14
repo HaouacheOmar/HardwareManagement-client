@@ -53,6 +53,15 @@ export function AffectationsPage() {
   const debouncedEquipSearch = useDebouncedValue(equipSearch, 250);
   const departementsQuery = useDepartementsLookup();
   const employesQuery = useEmployesLookup(isAdminIt(user));
+  const serviceIt = useMemo(
+    () => departementsQuery.data?.results.find((d) => d.est_service_it),
+    [departementsQuery.data],
+  );
+  const emetteurLabel = serviceIt
+    ? `${serviceIt.nom_departement} (${serviceIt.code_departement})`
+    : user?.departement
+      ? `${user.departement.nom_departement} (${user.departement.code_departement})`
+      : "Service informatique";
 
   const query = useQuery({
     queryKey: queryKeys.affectations({
@@ -108,9 +117,13 @@ export function AffectationsPage() {
   });
 
   const openCreate = () => {
-    const defaultSource = isItDepartment(user) ? user?.departement.id ?? 0 : 0;
+    const defaultSource =
+      serviceIt?.id ?? (isItDepartment(user) ? user?.departement.id ?? 0 : 0);
     const firstDest =
-      departementsQuery.data?.results.find((departement) => departement.id !== defaultSource)?.id ?? 0;
+      departementsQuery.data?.results.find(
+        (departement) =>
+          !departement.est_service_it && departement.id !== defaultSource,
+      )?.id ?? 0;
     setDeptSourceId(defaultSource);
     setDeptDestinataireId(firstDest);
     setTransmetteurId(user?.id ?? 0);
@@ -159,10 +172,12 @@ export function AffectationsPage() {
   };
 
   const departementOptions =
-    departementsQuery.data?.results.map((departement) => ({
-      value: departement.id,
-      label: `${departement.nom_departement} (${departement.code_departement})`,
-    })) ?? [];
+    departementsQuery.data?.results
+      .filter((departement) => !departement.est_service_it)
+      .map((departement) => ({
+        value: departement.id,
+        label: `${departement.nom_departement} (${departement.code_departement})`,
+      })) ?? [];
 
   const transmetteurOptions = useMemo(() => {
     if (employesQuery.data) {
@@ -359,17 +374,9 @@ export function AffectationsPage() {
             <Field
               label="Département émetteur"
               htmlFor="dept-source"
-              required
-              error={errors.dept_source_id}
+              hint="Département émetteur unique : le service informatique."
             >
-              <Select
-                id="dept-source"
-                value={deptSourceId || ""}
-                onChange={(event) => setDeptSourceId(Number(event.target.value))}
-              >
-                <option value="">Sélectionner…</option>
-                <SelectOptions options={departementOptions} />
-              </Select>
+              <Input id="dept-source" value={emetteurLabel} readOnly />
             </Field>
             <Field
               label="Département destinataire"
