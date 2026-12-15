@@ -10,9 +10,11 @@ import type {
   Paginated,
   ReleveCompteur,
   RelevePayload,
+  ResultatTestSNMP,
   RetourConsommable,
   RetourPayload,
   RetraitPayload,
+  TesterConnexionSNMPPayload,
 } from "./types";
 
 export const installationsApi = {
@@ -24,6 +26,11 @@ export const installationsApi = {
     post<InstallationConsommable>("/tracking/installations/", payload),
   installerEquipement: (payload: InstallationEquipementPayload) =>
     post<Investissement>("/tracking/installations/equipement/", payload),
+  testerSnmpEquipement: (payload: TesterConnexionSNMPPayload) =>
+    post<ResultatTestSNMP>(
+      "/tracking/installations/equipement/tester-snmp/",
+      payload,
+    ),
   retirer: (id: number, payload: RetraitPayload) =>
     post<InstallationConsommable>(
       `/tracking/installations/${id}/retirer/`,

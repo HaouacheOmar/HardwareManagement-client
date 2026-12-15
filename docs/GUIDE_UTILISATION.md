@@ -367,13 +367,12 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 2. Le **Département émetteur** est fixé au **service informatique** : il n'est
    pas modifiable (seul l'IT émet les bons).
 3. Choisir le **Département destinataire** (différent de l'émetteur).
-4. Choisir l'**Employé transmetteur**.
-5. Renseigner si besoin le **Transporteur** (texte libre : coursier, service
-   interne, prestataire…). Ce nom n'est pas lié à un employé en base.
-6. Renseigner une **Observation** (contexte, référence de commande…).
-7. Dans **Équipements en stock**, rechercher puis cocher un ou plusieurs
+4. Saisir le nom de l'**Employé transmetteur** (champ texte libre, prérempli
+   avec votre propre nom).
+5. Renseigner une **Observation** (contexte, référence de commande…).
+6. Dans **Équipements en stock**, rechercher puis cocher un ou plusieurs
    appareils.
-8. Cliquer sur **Créer le bon**.
+7. Cliquer sur **Créer le bon**.
 
 **Résultat**
 
@@ -389,10 +388,8 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 - La génération est **asynchrone** : un toast confirme la prise en charge. Le
   fichier est produit par le worker Celery (Redis requis).
 
-> **À savoir** : dans l'interface, le gestionnaire de stock ne peut choisir que
-> lui-même comme transmetteur (la liste complète des employés est réservée à
-> l'administrateur IT). Les données de démonstration utilisent les référents
-> RH/DG, créés via l'API.
+> **À savoir** : le transmetteur est un simple nom saisi dans le formulaire ; il
+> n'est pas rattaché à un compte employé.
 
 **Règles**
 
@@ -410,17 +407,17 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 1. Cliquer sur **Nouvelle dotation**.
 2. Le **Département émetteur** est fixé au **service informatique** : il n'est
    pas modifiable.
-3. Choisir le **Département destinataire** et l'**Employé transmetteur**.
-4. Renseigner si besoin le **Transporteur** (texte libre).
-5. Renseigner une **Observation**.
-6. Pour chaque type de consommable, ajouter une ligne :
+3. Choisir le **Département destinataire** et saisir le nom de l'**Employé
+   transmetteur** (texte libre, prérempli avec votre nom).
+4. Renseigner une **Observation**.
+5. Pour chaque type de consommable, ajouter une ligne :
    - choisir le **Type de consommable** ;
    - saisir la **Quantité** ;
    - si le type est **traçable**, cocher exactement autant d'unités **En stock**
      que la quantité ;
    - si le type est **non traçable**, aucune unité à cocher.
-7. Utiliser le bouton d'ajout pour cumuler plusieurs lignes.
-8. Cliquer sur **Créer le bon**.
+6. Utiliser le bouton d'ajout pour cumuler plusieurs lignes.
+7. Cliquer sur **Créer le bon**.
 
 **Résultat**
 

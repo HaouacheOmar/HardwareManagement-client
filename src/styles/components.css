@@ -1134,6 +1134,16 @@
   color: var(--danger);
 }
 
+.summary-box--success {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.summary-box--success strong {
+  color: var(--success);
+}
+
 .snmp-panel {
   display: flex;
   flex-direction: column;
@@ -1149,6 +1159,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.snmp-panel__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
 }
 
 .snmp-panel__title {

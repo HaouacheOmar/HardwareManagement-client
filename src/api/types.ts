@@ -213,9 +213,8 @@ export interface Affectation {
   dept_source: DepartementSummary;
   dept_destinataire: DepartementSummary;
   employe_operateur: EmployeSummary;
-  employe_transmetteur: EmployeSummary;
+  employe_transmetteur: string;
   date_affectation: string;
-  transporteur: string;
   observation: string | null;
   lignes: LigneAffectation[];
 }
@@ -236,9 +235,8 @@ export interface Dotation {
   dept_source: DepartementSummary;
   dept_destinataire: DepartementSummary;
   employe_operateur: EmployeSummary;
-  employe_transmetteur: EmployeSummary;
+  employe_transmetteur: string;
   date_dotation: string;
-  transporteur: string;
   observation: string | null;
   lignes: LigneDotation[];
   attributions: AttributionConsommable[];
@@ -289,6 +287,17 @@ export interface ReleveCompteur {
   lecture_snmp_id: number | null;
 }
 
+export interface RetourInstallationActive {
+  id: number;
+  investissement_id: number;
+  code_inventaire: string;
+  designation: string;
+  adresse_ip: string | null;
+  snmp_actif: boolean;
+  compteur_actuel: number | null;
+  compteur_inv_debut: number;
+}
+
 export interface RetourConsommable {
   id: number;
   type_consommable: TypeConsommableSummary;
@@ -304,6 +313,7 @@ export interface RetourConsommable {
   verdict_diagnostic_display: string;
   commentaire_it: string | null;
   est_traite: boolean;
+  installation_active?: RetourInstallationActive | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -379,8 +389,7 @@ export interface ApprovisionnementPayload {
 export interface AffectationPayload {
   dept_source_id: number;
   dept_destinataire_id: number;
-  employe_transmetteur_id: number;
-  transporteur?: string | null;
+  employe_transmetteur: string;
   observation?: string | null;
   investissement_ids: number[];
 }
@@ -388,8 +397,7 @@ export interface AffectationPayload {
 export interface DotationPayload {
   dept_source_id: number;
   dept_destinataire_id: number;
-  employe_transmetteur_id: number;
-  transporteur?: string | null;
+  employe_transmetteur: string;
   observation?: string | null;
   lignes: Array<{
     type_consommable_id: number;
@@ -412,6 +420,25 @@ export interface InstallationEquipementPayload {
   snmp_version: VersionSNMP;
   snmp_community?: string;
   snmp_oid_compteur?: string;
+}
+
+export interface TesterConnexionSNMPPayload {
+  investissement_id: number;
+  adresse_ip?: string | null;
+  snmp_port?: number;
+  snmp_version?: VersionSNMP;
+  snmp_community?: string;
+  snmp_oid_compteur?: string;
+}
+
+export interface ResultatTestSNMP {
+  statut: StatutLectureSNMP;
+  message: string;
+  duree_ms: number;
+  compteur: number | null;
+  numero_serie_lu: string;
+  sys_descr: string;
+  sys_name: string;
 }
 
 export interface RetraitPayload {

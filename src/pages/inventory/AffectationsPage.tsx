@@ -8,10 +8,7 @@ import { queryKeys } from "@/api/queryKeys";
 import type { Affectation, AffectationPayload } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import {
-  useDepartementsLookup,
-  useEmployesLookup,
-} from "@/hooks/useReferenceData";
+import { useDepartementsLookup } from "@/hooks/useReferenceData";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -24,7 +21,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { CheckboxList } from "@/components/ui/CheckboxList";
 import { ErrorState } from "@/components/feedback/ErrorState";
-import { canManageStock, isAdminIt, isItDepartment } from "@/lib/constants";
+import { canManageStock, isItDepartment } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
@@ -42,8 +39,7 @@ export function AffectationsPage() {
 
   const [deptSourceId, setDeptSourceId] = useState(0);
   const [deptDestinataireId, setDeptDestinataireId] = useState(0);
-  const [transmetteurId, setTransmetteurId] = useState(0);
-  const [transporteur, setTransporteur] = useState("");
+  const [transmetteur, setTransmetteur] = useState("");
   const [observation, setObservation] = useState("");
   const [selectedInvestissements, setSelectedInvestissements] = useState<number[]>([]);
   const [equipSearch, setEquipSearch] = useState("");
@@ -52,7 +48,6 @@ export function AffectationsPage() {
 
   const debouncedEquipSearch = useDebouncedValue(equipSearch, 250);
   const departementsQuery = useDepartementsLookup();
-  const employesQuery = useEmployesLookup(isAdminIt(user));
   const serviceIt = useMemo(
     () => departementsQuery.data?.results.find((d) => d.est_service_it),
     [departementsQuery.data],
@@ -126,8 +121,7 @@ export function AffectationsPage() {
       )?.id ?? 0;
     setDeptSourceId(defaultSource);
     setDeptDestinataireId(firstDest);
-    setTransmetteurId(user?.id ?? 0);
-    setTransporteur("");
+    setTransmetteur(user?.nom_complet ?? "");
     setObservation("");
     setSelectedInvestissements([]);
     setEquipSearch("");
@@ -152,8 +146,8 @@ export function AffectationsPage() {
       setErrors({ dept_destinataire_id: "Le destinataire doit être différent de l'émetteur." });
       return;
     }
-    if (!transmetteurId) {
-      setErrors({ employe_transmetteur_id: "Sélectionnez le transmetteur." });
+    if (!transmetteur.trim()) {
+      setErrors({ employe_transmetteur: "Saisissez le nom du transmetteur." });
       return;
     }
     if (selectedInvestissements.length === 0) {
@@ -164,8 +158,7 @@ export function AffectationsPage() {
     mutation.mutate({
       dept_source_id: deptSourceId,
       dept_destinataire_id: deptDestinataireId,
-      employe_transmetteur_id: transmetteurId,
-      transporteur: transporteur.trim() || null,
+      employe_transmetteur: transmetteur.trim(),
       observation: observation.trim() || null,
       investissement_ids: selectedInvestissements,
     });
@@ -178,19 +171,6 @@ export function AffectationsPage() {
         value: departement.id,
         label: `${departement.nom_departement} (${departement.code_departement})`,
       })) ?? [];
-
-  const transmetteurOptions = useMemo(() => {
-    if (employesQuery.data) {
-      return employesQuery.data.results.map((employe) => ({
-        value: employe.id,
-        label: `${employe.nom_complet} · ${employe.email}`,
-      }));
-    }
-    if (user) {
-      return [{ value: user.id, label: `${user.nom_complet} (moi-même)` }];
-    }
-    return [];
-  }, [employesQuery.data, user]);
 
   const equipmentOptions =
     equipmentQuery.data?.results.map((investissement) => ({
@@ -234,7 +214,7 @@ export function AffectationsPage() {
       header: "Transmetteur",
       render: (row) => (
         <div>
-          <p>{row.employe_transmetteur.nom_complet}</p>
+          <p>{row.employe_transmetteur}</p>
           <span className="table__sub">Opérateur : {row.employe_operateur.nom_complet}</span>
         </div>
       ),
@@ -401,29 +381,14 @@ export function AffectationsPage() {
               label="Employé transmetteur"
               htmlFor="transmetteur"
               required
-              error={errors.employe_transmetteur_id}
-              className="field--full"
-            >
-              <Select
-                id="transmetteur"
-                value={transmetteurId || ""}
-                onChange={(event) => setTransmetteurId(Number(event.target.value))}
-              >
-                <option value="">Sélectionner…</option>
-                <SelectOptions options={transmetteurOptions} />
-              </Select>
-            </Field>
-            <Field
-              label="Transporteur"
-              htmlFor="transporteur"
-              error={errors.transporteur}
+              error={errors.employe_transmetteur}
               className="field--full"
             >
               <Input
-                id="transporteur"
-                value={transporteur}
-                onChange={(event) => setTransporteur(event.target.value)}
-                placeholder="Chronopost, transport interne…"
+                id="transmetteur"
+                value={transmetteur}
+                onChange={(event) => setTransmetteur(event.target.value)}
+                placeholder="Nom et prénom du transmetteur"
                 maxLength={255}
               />
             </Field>
@@ -500,10 +465,9 @@ export function AffectationsPage() {
                 label="Destinataire"
                 value={detailTarget.dept_destinataire.nom_departement}
               />
-              <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur.nom_complet} />
+              <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur} />
               <DetailItem label="Opérateur" value={detailTarget.employe_operateur.nom_complet} />
               <DetailItem label="Date" value={formatDateTime(detailTarget.date_affectation)} />
-              <DetailItem label="Transporteur" value={detailTarget.transporteur || "—"} />
               <DetailItem label="Observation" value={detailTarget.observation || "—"} />
             </DetailGrid>
             <div className="divider" />

@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Plus, RotateCcw, Stethoscope } from "lucide-react";
-import { retoursApi } from "@/api/tracking";
+import { Eye, Plus, Radio, RotateCcw, Stethoscope } from "lucide-react";
+import { relevesApi, retoursApi } from "@/api/tracking";
 import { consommablesApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
@@ -39,7 +39,6 @@ const EMPTY_FORM: RetourPayload = {
   consommable_id: null,
   quantite_retournee: 1,
   motif_retour: "",
-  usage_declare_dept: null,
 };
 
 export function RetoursPage() {
@@ -114,6 +113,25 @@ export function RetoursPage() {
     },
   });
 
+  const lectureSnmpMutation = useMutation({
+    mutationFn: (investissementId: number) => relevesApi.lireSnmp(investissementId),
+    onSuccess: (resultat) => {
+      if (resultat.statut === "SUCCES" && resultat.compteur !== null) {
+        setCompteurFin(String(resultat.compteur));
+        toast.success(
+          "Compteur lu par SNMP",
+          `${formatNumber(resultat.compteur)} pages relevées sur l'équipement.`,
+        );
+      } else {
+        toast.error(
+          "Lecture SNMP impossible",
+          resultat.message || "L'équipement n'a pas répondu.",
+        );
+      }
+    },
+    onError: (error) => toast.error("Lecture SNMP impossible", getErrorMessage(error)),
+  });
+
   const diagnoseMutation = useMutation({
     mutationFn: () =>
       retoursApi.diagnostiquer(diagnoseTarget!.id, {
@@ -176,7 +194,6 @@ export function RetoursPage() {
       consommable_id: traceable ? form.consommable_id : null,
       quantite_retournee: traceable ? 1 : form.quantite_retournee,
       motif_retour: form.motif_retour.trim(),
-      usage_declare_dept: form.usage_declare_dept,
     });
   };
 
@@ -477,28 +494,6 @@ export function RetoursPage() {
                 placeholder="Fin de vie, pièce défectueuse, erreur de dotation…"
               />
             </Field>
-
-            {selectedType && selectedType.unite_usage !== "AUCUN" && (
-              <Field
-                label={`Usage déclaré (${selectedType.unite_usage_display})`}
-                htmlFor="usage"
-                error={errors.usage_declare_dept}
-              >
-                <Input
-                  id="usage"
-                  type="number"
-                  min={0}
-                  value={form.usage_declare_dept ?? ""}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      usage_declare_dept:
-                        event.target.value === "" ? null : Number(event.target.value),
-                    }))
-                  }
-                />
-              </Field>
-            )}
           </div>
         </form>
       </Modal>
@@ -526,44 +521,105 @@ export function RetoursPage() {
           </>
         }
       >
-        <div className="stack">
-          <div className="summary-box">
-            Motif déclaré : <strong>{diagnoseTarget?.motif_retour}</strong>
-            <br />
-            Usage déclaré : {formatNumber(diagnoseTarget?.usage_declare_dept ?? null)}
-          </div>
-          <Field label="Verdict technique" htmlFor="verdict">
-            <Select
-              id="verdict"
-              value={verdict}
-              onChange={(event) => setVerdict(event.target.value as VerdictDiagnostic | "")}
-            >
-              <option value="">Aucun verdict (conserver en attente)</option>
-              <SelectOptions options={VERDICT_OPTIONS} />
-            </Select>
-          </Field>
-          <Field
-            label="Compteur constaté à la réception"
-            htmlFor="compteur_fin"
-            hint="Laisser vide si non applicable."
-          >
-            <Input
-              id="compteur_fin"
-              type="number"
-              min={0}
-              value={compteurFin}
-              onChange={(event) => setCompteurFin(event.target.value)}
-            />
-          </Field>
-          <Field label="Commentaire IT" htmlFor="commentaire">
-            <Textarea
-              id="commentaire"
-              value={commentaire}
-              onChange={(event) => setCommentaire(event.target.value)}
-              placeholder="Constats, pièces jointes, suite à donner…"
-            />
-          </Field>
-        </div>
+        {diagnoseTarget && (() => {
+          const diagnoseType = typesQuery.data?.results.find(
+            (item) => item.id === diagnoseTarget.type_consommable.id,
+          );
+          const inst = diagnoseTarget.installation_active;
+          const snmpDisponible = Boolean(inst?.snmp_actif && inst?.adresse_ip);
+          return (
+            <div className="stack">
+              <div className="summary-box">
+                Motif déclaré : <strong>{diagnoseTarget.motif_retour}</strong>
+                {inst && (
+                  <>
+                    <br />
+                    Équipement : <strong className="mono">{inst.code_inventaire}</strong> ·{" "}
+                    {inst.designation} (compteur pose :{" "}
+                    <strong>{formatNumber(inst.compteur_inv_debut)}</strong>)
+                  </>
+                )}
+                {diagnoseType?.rendement_theorique && (
+                  <>
+                    <br />
+                    Rendement théorique :{" "}
+                    <strong>{formatNumber(diagnoseType.rendement_theorique)}</strong>{" "}
+                    {diagnoseType.unite_usage_display}
+                  </>
+                )}
+                {diagnoseTarget.usage_declare_dept !== null && (
+                  <>
+                    <br />
+                    Usage déclaré : {formatNumber(diagnoseTarget.usage_declare_dept)}
+                  </>
+                )}
+              </div>
+
+              {inst && snmpDisponible && (
+                <div className="snmp-panel">
+                  <div className="snmp-panel__head">
+                    <div>
+                      <p className="snmp-panel__title">
+                        <Radio size={15} /> Compteur SNMP ({inst.adresse_ip})
+                      </p>
+                      <span className="help-text">
+                        Lisez le compteur actuel de l'équipement ou laissez vide pour lecture automatique lors de la clôture.
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      icon={<Radio size={15} />}
+                      loading={lectureSnmpMutation.isPending}
+                      onClick={() => lectureSnmpMutation.mutate(inst.investissement_id)}
+                    >
+                      Lire le compteur
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <Field label="Verdict technique" htmlFor="verdict">
+                <Select
+                  id="verdict"
+                  value={verdict}
+                  onChange={(event) => setVerdict(event.target.value as VerdictDiagnostic | "")}
+                >
+                  <option value="">
+                    Calcul automatique (comparaison compteur / rendement)
+                  </option>
+                  <SelectOptions options={VERDICT_OPTIONS} />
+                </Select>
+              </Field>
+              <Field
+                label="Compteur constaté à la réception"
+                htmlFor="compteur_fin"
+                hint={
+                  snmpDisponible
+                    ? "Pré-rempli via SNMP ou laissé vide pour lecture automatique à la clôture."
+                    : "Laisser vide si non applicable (utilise le dernier compteur connu de l'équipement)."
+                }
+              >
+                <Input
+                  id="compteur_fin"
+                  type="number"
+                  min={inst?.compteur_inv_debut ?? 0}
+                  value={compteurFin}
+                  onChange={(event) => setCompteurFin(event.target.value)}
+                />
+              </Field>
+              <Field label="Commentaire IT" htmlFor="commentaire">
+                <Textarea
+                  id="commentaire"
+                  value={commentaire}
+                  onChange={(event) => setCommentaire(event.target.value)}
+                  placeholder="Constats, pièces jointes, suite à donner…"
+                />
+              </Field>
+            </div>
+          );
+        })()}
       </Modal>
 
       <Modal
@@ -584,6 +640,12 @@ export function RetoursPage() {
               label="Pièce"
               value={detailTarget.consommable?.code_barre_lot ?? "Non traçable"}
             />
+            {detailTarget.installation_active && (
+              <DetailItem
+                label="Équipement installé"
+                value={`${detailTarget.installation_active.code_inventaire} · ${detailTarget.installation_active.designation}`}
+              />
+            )}
             <DetailItem label="Département" value={detailTarget.departement_retour.nom_departement} />
             <DetailItem label="Date" value={formatDateTime(detailTarget.date_retour)} />
             <DetailItem
@@ -591,10 +653,12 @@ export function RetoursPage() {
               value={formatNumber(detailTarget.quantite_retournee)}
             />
             <DetailItem label="Motif" value={detailTarget.motif_retour} />
-            <DetailItem
-              label="Usage déclaré"
-              value={formatNumber(detailTarget.usage_declare_dept)}
-            />
+            {detailTarget.usage_declare_dept !== null && (
+              <DetailItem
+                label="Usage déclaré"
+                value={formatNumber(detailTarget.usage_declare_dept)}
+              />
+            )}
             <DetailItem
               label="Usage vérifié"
               value={formatNumber(detailTarget.usage_verifie_inv)}

@@ -96,14 +96,14 @@ export function DashboardPage() {
     ...(affectationsRecentQuery.data?.results.map((item) => ({
       id: `aff-${item.id}`,
       title: `Affectation vers ${item.dept_destinataire.nom_departement}`,
-      meta: `${item.lignes.length} équipement(s) · ${item.employe_transmetteur.nom_complet}`,
+      meta: `${item.lignes.length} équipement(s) · ${item.employe_transmetteur}`,
       date: item.date_affectation,
       icon: <ArrowRightLeft size={17} />,
     })) ?? []),
     ...(dotationsRecentQuery.data?.results.map((item) => ({
       id: `dot-${item.id}`,
       title: `Dotation vers ${item.dept_destinataire.nom_departement}`,
-      meta: `${item.lignes.length} ligne(s) · ${item.employe_transmetteur.nom_complet}`,
+      meta: `${item.lignes.length} ligne(s) · ${item.employe_transmetteur}`,
       date: item.date_dotation,
       icon: <PackageCheck size={17} />,
     })) ?? []),

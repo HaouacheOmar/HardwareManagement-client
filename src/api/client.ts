@@ -141,37 +141,90 @@ function flattenErrors(value: unknown): string[] {
   return [];
 }
 
-export function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data;
+/**
+ * Libellé métier déduit de l'URL et de la méthode HTTP.
+ *
+ * Les messages techniques du backend ne sont jamais affichés : l'utilisateur
+ * voit uniquement une formulation générique de type « Ajout impossible ».
+ */
+function actionLabel(method: string, url: string): string {
+  const path = url.toLowerCase();
+  if (path.includes("bon-pdf")) return "Génération";
+  if (path.includes("tester-snmp") || path.includes("lire-snmp")) {
+    return "Test SNMP";
+  }
+  if (path.includes("diagnostiquer")) return "Diagnostic";
+  if (path.includes("retirer")) return "Retrait";
+  if (path.includes("reset-password")) return "Réinitialisation du mot de passe";
+  if (path.includes("toggle-active")) return "Changement d'état";
+  if (path.includes("statut")) return "Changement de statut";
+  if (path.includes("auth/login")) return "Connexion";
+  if (path.includes("auth/refresh")) return "Rafraîchissement de la session";
+  if (path.includes("auth/logout")) return "Déconnexion";
+  if (path.includes("change-password")) return "Modification du mot de passe";
 
-    if (typeof data === "string" && data.trim()) {
-      return data;
-    }
+  switch (method) {
+    case "POST":
+      return "Ajout";
+    case "PUT":
+    case "PATCH":
+      return "Modification";
+    case "DELETE":
+      return "Suppression";
+    default:
+      return "Chargement";
+  }
+}
 
-    if (data && typeof data === "object") {
-      const detail = (data as Record<string, unknown>).detail;
-      if (typeof detail === "string" && detail.trim()) {
-        return detail;
-      }
-      const flattened = flattenErrors(data);
-      if (flattened.length > 0) {
-        return flattened.join(" ");
-      }
-    }
+function genericMessage(error: AxiosError): string {
+  const method = (error.config?.method ?? "get").toUpperCase();
+  const url = error.config?.url ?? "";
+  const status = error.response?.status;
+  const action = actionLabel(method, url);
 
-    if (error.code === "ERR_NETWORK") {
-      return "Impossible de joindre le serveur. Vérifiez que l'API Django est démarrée.";
-    }
-
-    return error.message || "Une erreur inattendue est survenue.";
+  if (error.code === "ERR_NETWORK") {
+    return "Serveur injoignable. Vérifiez votre connexion.";
   }
 
-  if (error instanceof Error) {
-    return error.message;
+  if (status === 401) {
+    return url.includes("auth/login")
+      ? "Identifiants incorrects."
+      : "Session expirée. Reconnectez-vous.";
+  }
+  if (status === 403) return `${action} non autorisé.`;
+  if (status === 404) return "Élément introuvable.";
+  if (status === 409) return `${action} impossible : conflit avec les données.`;
+  if (status && status >= 500) return "Erreur serveur. Réessayez plus tard.";
+
+  return `${action} impossible.`;
+}
+
+export function getErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    return genericMessage(error);
   }
 
   return "Une erreur inattendue est survenue.";
+}
+
+function genericFieldMessage(messages: string[]): string {
+  const text = messages.join(" ").toLowerCase();
+  if (
+    text.includes("obligatoire") ||
+    text.includes("required") ||
+    text.includes("may not be null") ||
+    text.includes("may not be blank")
+  ) {
+    return "Champ obligatoire.";
+  }
+  if (
+    text.includes("déjà") ||
+    text.includes("unique") ||
+    text.includes("exists")
+  ) {
+    return "Cette valeur est déjà utilisée.";
+  }
+  return "Valeur invalide.";
 }
 
 export function getFieldErrors(error: unknown): Record<string, string> {
@@ -184,7 +237,7 @@ export function getFieldErrors(error: unknown): Record<string, string> {
     if (key === "detail" || key === "code") continue;
     const messages = flattenErrors(value);
     if (messages.length > 0) {
-      result[key] = messages.join(" ");
+      result[key] = genericFieldMessage(messages);
     }
   }
   return result;

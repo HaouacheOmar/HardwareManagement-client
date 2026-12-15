@@ -10,7 +10,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import {
   useDepartementsLookup,
-  useEmployesLookup,
   useTypesConsommableLookup,
 } from "@/hooks/useReferenceData";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -25,7 +24,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { CheckboxList } from "@/components/ui/CheckboxList";
 import { ErrorState } from "@/components/feedback/ErrorState";
-import { canManageStock, isAdminIt, isItDepartment } from "@/lib/constants";
+import { canManageStock, isItDepartment } from "@/lib/constants";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 
 interface DotationLineState {
@@ -59,8 +58,7 @@ export function DotationsPage() {
 
   const [deptSourceId, setDeptSourceId] = useState(0);
   const [deptDestinataireId, setDeptDestinataireId] = useState(0);
-  const [transmetteurId, setTransmetteurId] = useState(0);
-  const [transporteur, setTransporteur] = useState("");
+  const [transmetteur, setTransmetteur] = useState("");
   const [observation, setObservation] = useState("");
   const [lines, setLines] = useState<DotationLineState[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -68,7 +66,6 @@ export function DotationsPage() {
 
   const departementsQuery = useDepartementsLookup();
   const typesQuery = useTypesConsommableLookup();
-  const employesQuery = useEmployesLookup(isAdminIt(user));
   const serviceIt = useMemo(
     () => departementsQuery.data?.results.find((d) => d.est_service_it),
     [departementsQuery.data],
@@ -134,8 +131,7 @@ export function DotationsPage() {
       )?.id ?? 0;
     setDeptSourceId(defaultSource);
     setDeptDestinataireId(firstDest);
-    setTransmetteurId(user?.id ?? 0);
-    setTransporteur("");
+    setTransmetteur(user?.nom_complet ?? "");
     setObservation("");
     setLines([newLine(typesQuery.data?.results[0]?.id ?? 0)]);
     setErrors({});
@@ -162,8 +158,8 @@ export function DotationsPage() {
       });
       return;
     }
-    if (!transmetteurId) {
-      setErrors({ employe_transmetteur_id: "Sélectionnez le transmetteur." });
+    if (!transmetteur.trim()) {
+      setErrors({ employe_transmetteur: "Saisissez le nom du transmetteur." });
       return;
     }
     if (lines.length === 0) {
@@ -182,8 +178,7 @@ export function DotationsPage() {
     mutation.mutate({
       dept_source_id: deptSourceId,
       dept_destinataire_id: deptDestinataireId,
-      employe_transmetteur_id: transmetteurId,
-      transporteur: transporteur.trim() || null,
+      employe_transmetteur: transmetteur.trim(),
       observation: observation.trim() || null,
       lignes: lines.map((line) => ({
         type_consommable_id: line.typeId,
@@ -200,19 +195,6 @@ export function DotationsPage() {
         value: departement.id,
         label: `${departement.nom_departement} (${departement.code_departement})`,
       })) ?? [];
-
-  const transmetteurOptions = useMemo(() => {
-    if (employesQuery.data) {
-      return employesQuery.data.results.map((employe) => ({
-        value: employe.id,
-        label: `${employe.nom_complet} · ${employe.email}`,
-      }));
-    }
-    if (user) {
-      return [{ value: user.id, label: `${user.nom_complet} (moi-même)` }];
-    }
-    return [];
-  }, [employesQuery.data, user]);
 
   const columns: Column<Dotation>[] = [
     {
@@ -254,7 +236,7 @@ export function DotationsPage() {
       header: "Transmetteur",
       render: (row) => (
         <div>
-          <p>{row.employe_transmetteur.nom_complet}</p>
+          <p>{row.employe_transmetteur}</p>
           <span className="table__sub">Opérateur : {row.employe_operateur.nom_complet}</span>
         </div>
       ),
@@ -420,29 +402,14 @@ export function DotationsPage() {
               label="Employé transmetteur"
               htmlFor="transmetteur"
               required
-              error={errors.employe_transmetteur_id}
-              className="field--full"
-            >
-              <Select
-                id="transmetteur"
-                value={transmetteurId || ""}
-                onChange={(event) => setTransmetteurId(Number(event.target.value))}
-              >
-                <option value="">Sélectionner…</option>
-                <SelectOptions options={transmetteurOptions} />
-              </Select>
-            </Field>
-            <Field
-              label="Transporteur"
-              htmlFor="transporteur"
-              error={errors.transporteur}
+              error={errors.employe_transmetteur}
               className="field--full"
             >
               <Input
-                id="transporteur"
-                value={transporteur}
-                onChange={(event) => setTransporteur(event.target.value)}
-                placeholder="Chronopost, transport interne…"
+                id="transmetteur"
+                value={transmetteur}
+                onChange={(event) => setTransmetteur(event.target.value)}
+                placeholder="Nom et prénom du transmetteur"
                 maxLength={255}
               />
             </Field>
@@ -515,10 +482,9 @@ export function DotationsPage() {
                 label="Destinataire"
                 value={detailTarget.dept_destinataire.nom_departement}
               />
-              <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur.nom_complet} />
+              <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur} />
               <DetailItem label="Opérateur" value={detailTarget.employe_operateur.nom_complet} />
               <DetailItem label="Date" value={formatDateTime(detailTarget.date_dotation)} />
-              <DetailItem label="Transporteur" value={detailTarget.transporteur || "—"} />
               <DetailItem label="Observation" value={detailTarget.observation || "—"} />
             </DetailGrid>
             <div className="divider" />
