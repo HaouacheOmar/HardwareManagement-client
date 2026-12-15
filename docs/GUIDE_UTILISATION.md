@@ -385,8 +385,9 @@ date ou la quantité change ; un code saisi à la main n'est jamais écrasé.
 
 - Icône téléchargement sur la ligne, ou bouton **Générer le bon PDF** dans la
   fiche du bon.
-- La génération est **asynchrone** : un toast confirme la prise en charge. Le
-  fichier est produit par le worker Celery (Redis requis).
+- Le PDF est généré immédiatement par le serveur et téléchargé sur le poste
+  (icône de téléchargement du navigateur). Un toast « Bon téléchargé » confirme
+  l'opération. Aucun worker Celery n'est requis.
 
 > **À savoir** : le transmetteur est un simple nom saisi dans le formulaire ; il
 > n'est pas rattaché à un compte employé.
@@ -811,7 +812,7 @@ Dotation (consommable) ───────────────────
 | Symptôme | Cause probable | Solution |
 | --- | --- | --- |
 | Les listes du catalogue mettent ~8 s | Redis non démarré (cache) | Démarrer Redis, ou patienter : le backend bascule sur la base. |
-| Toast « Génération du bon lancée » mais aucun PDF | Worker Celery/Redis absent | Démarrer Redis et un worker Celery. |
+| Toast « Génération impossible » au téléchargement d'un bon | API arrêtée, droits insuffisants ou erreur serveur | Vérifier que l'API Django est démarrée et consulter le fichier d'erreur dans `backend/logs/`. |
 | Page « Accès restreint » | Rôle/département insuffisant | Utiliser un compte autorisé (voir matrice des rôles). |
 | `401 Unauthorized` | Session expirée ou compte désactivé | Se reconnecter ; vérifier le statut du compte. |
 | `409 transition_statut_invalide` | Ordre des statuts non respecté | Vérifier le statut actuel (doté avant installation, affecté avant pose…). |

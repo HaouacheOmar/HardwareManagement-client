@@ -85,6 +85,36 @@ export async function get<T>(
   return response.data;
 }
 
+function filenameFromDisposition(header: unknown): string | null {
+  if (typeof header !== "string") return null;
+  const match = header.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+  if (!match?.[1]) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
+/** Télécharge un fichier binaire renvoyé par l'API (bon PDF, export…). */
+export async function downloadFile(
+  url: string,
+  fallbackFilename: string,
+): Promise<void> {
+  const response = await apiClient.get<Blob>(url, { responseType: "blob" });
+  const filename =
+    filenameFromDisposition(response.headers["content-disposition"]) ??
+    fallbackFilename;
+  const blobUrl = URL.createObjectURL(response.data);
+  const anchor = document.createElement("a");
+  anchor.href = blobUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(blobUrl);
+}
+
 export async function post<T>(url: string, payload?: unknown): Promise<T> {
   const response = await apiClient.post<T>(url, payload);
   return response.data;

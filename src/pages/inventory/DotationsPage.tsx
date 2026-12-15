@@ -111,7 +111,11 @@ export function DotationsPage() {
 
   const bonMutation = useMutation({
     mutationFn: (id: number) => dotationsApi.generateBonPdf(id),
-    onSuccess: (data) => toast.success("Génération du bon lancée", data.detail),
+    onSuccess: () =>
+      toast.success(
+        "Bon téléchargé",
+        "Le bon de dotation a été enregistré sur votre poste.",
+      ),
     onError: (error) => toast.error("Génération impossible", getErrorMessage(error)),
   });
 

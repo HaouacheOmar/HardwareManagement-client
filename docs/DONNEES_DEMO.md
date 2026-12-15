@@ -222,8 +222,9 @@ réformée, remplacement effectué. »
   elles proviennent de `auto_now_add`.
 - La base est SQLite en développement. Le cache Redis n'est pas démarré : les
   listes du catalogue peuvent mettre ~8 s à répondre la première fois.
-- La génération des bons PDF est asynchrone (Celery + Redis). Sans worker,
-  l'API répond `202` avec un identifiant de tâche, mais aucun fichier n'est
-  produit.
+- Les bons PDF d'affectation et de dotation sont générés à la demande lors du
+  téléchargement (réponse binaire directe). WeasyPrint est utilisé s'il est
+  disponible ; sur Windows, le rendu bascule automatiquement sur Edge/Chrome
+  headless, sans worker Celery ni Redis.
 - Les numéros de bon (`#2`, `#3`, `#4`) et d'installation reflètent l'historique
   de la base ; ils peuvent être différents après une réinitialisation.

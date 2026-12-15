@@ -107,7 +107,11 @@ export function AffectationsPage() {
 
   const bonMutation = useMutation({
     mutationFn: (id: number) => affectationsApi.generateBonPdf(id),
-    onSuccess: (data) => toast.success("Génération du bon lancée", data.detail),
+    onSuccess: () =>
+      toast.success(
+        "Bon téléchargé",
+        "Le bon d'affectation a été enregistré sur votre poste.",
+      ),
     onError: (error) => toast.error("Génération impossible", getErrorMessage(error)),
   });
 
