@@ -9,6 +9,10 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  build: {
+    // Les sourcemaps ne doivent jamais être publiées en production.
+    sourcemap: false,
+  },
   server: {
     port: 5173,
     proxy: {
