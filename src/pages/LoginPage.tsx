@@ -59,138 +59,143 @@ export function LoginPage() {
 
   return (
     <div className="login-page">
-      <section className="login-brand">
-        <div className="login-brand__brand">
-          <span className="login-brand__mark">
-            <img
-              src="/logo-sofinance.svg"
-              alt="Logo Sofinance"
-              className="login-brand__logo"
-            />
-          </span>
-          <span>Parc IT</span>
-        </div>
+      <div className="login-shell">
+        <section className="login-brand">
+          <span className="login-brand__aura" aria-hidden />
+          <div className="login-brand__brand">
+            <span className="login-brand__mark">
+              <img
+                src="/logo-sofinance.svg"
+                alt="Logo Sofinance SPA"
+                className="login-brand__logo"
+              />
+            </span>
+            <span className="login-brand__wordmark">
+              <span className="login-brand__wordmark-name">SOFINANCE</span>
+              <span className="login-brand__wordmark-suffix">SPA</span>
+            </span>
+          </div>
 
-        <div className="login-brand__content">
-          <span className="login-brand__eyebrow">
-            <ShieldCheck size={14} />
-            Gestion du parc informatique
-          </span>
-          <h1 className="login-brand__title">
-            Pilotez vos équipements,
-            <br />
-            vos stocks et vos retours.
-          </h1>
-          <p className="login-brand__text">
-            Une plateforme unique pour tracer chaque affectation, chaque
-            dotation et chaque relevé de compteur.
-          </p>
+          <div className="login-brand__content">
+            <span className="login-brand__eyebrow">
+              <ShieldCheck size={14} />
+              Gestion du parc informatique
+            </span>
+            <h1 className="login-brand__title">
+              Pilotez vos équipements,
+              <br />
+              vos stocks et vos retours.
+            </h1>
+            <p className="login-brand__text">
+              Une plateforme unique pour tracer chaque affectation, chaque
+              dotation et chaque relevé de compteur.
+            </p>
 
-          <div className="login-brand__features">
-            <div className="login-brand__feature">
-              <span className="login-brand__feature-icon">
-                <PackageCheck size={16} />
-              </span>
-              Mouvements de stock tracés et bons générés automatiquement
-            </div>
-            <div className="login-brand__feature">
-              <span className="login-brand__feature-icon">
-                <Gauge size={16} />
-              </span>
-              Relevés de compteurs et contrôle des consommables installés
-            </div>
-            <div className="login-brand__feature">
-              <span className="login-brand__feature-icon">
-                <ShieldCheck size={16} />
-              </span>
-              Audit des retours et détection des anomalies par département
+            <div className="login-brand__features">
+              <div className="login-brand__feature">
+                <span className="login-brand__feature-icon">
+                  <PackageCheck size={16} />
+                </span>
+                Mouvements de stock tracés et bons générés automatiquement
+              </div>
+              <div className="login-brand__feature">
+                <span className="login-brand__feature-icon">
+                  <Gauge size={16} />
+                </span>
+                Relevés de compteurs et contrôle des consommables installés
+              </div>
+              <div className="login-brand__feature">
+                <span className="login-brand__feature-icon">
+                  <ShieldCheck size={16} />
+                </span>
+                Audit des retours et détection des anomalies par département
+              </div>
             </div>
           </div>
-        </div>
 
-        <p className="login-brand__footer">
-          © {new Date().getFullYear()} Parc IT · Service informatique
-        </p>
-      </section>
-
-      <section className="login-panel">
-        <div className="login-form">
-          <span className="login-form__mark" aria-hidden>
-            <img
-              src="/logo-sofinance.svg"
-              alt=""
-              className="login-form__logo"
-            />
-          </span>
-          <h2 className="login-form__title">Bienvenue</h2>
-          <p className="login-form__subtitle">
-            Connectez-vous avec votre compte professionnel pour accéder à votre
-            espace.
+          <p className="login-brand__footer">
+            © {new Date().getFullYear()} Parc IT · Service informatique
           </p>
+        </section>
 
-          <form onSubmit={handleSubmit} noValidate>
-            <div className="login-form__fields">
-              {error && (
-                <div className="error-state" role="alert">
-                  <span>{error}</span>
-                </div>
-              )}
+        <section className="login-panel">
+          <div className="login-form">
+            <span className="login-form__mark" aria-hidden>
+              <img
+                src="/logo-sofinance.svg"
+                alt=""
+                className="login-form__logo"
+              />
+            </span>
+            <h2 className="login-form__title">Bienvenue</h2>
+            <p className="login-form__subtitle">
+              Connectez-vous avec votre compte professionnel pour accéder à
+              votre espace.
+            </p>
 
-              <Field label="Adresse email" htmlFor="login-email" required>
-                <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  autoFocus
-                  placeholder="prenom.nom@entreprise.fr"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </Field>
+            <form onSubmit={handleSubmit} noValidate>
+              <div className="login-form__fields">
+                {error && (
+                  <div className="error-state" role="alert">
+                    <span>{error}</span>
+                  </div>
+                )}
 
-              <Field label="Mot de passe" htmlFor="login-password" required>
-                <div className="password-input">
+                <Field label="Adresse email" htmlFor="login-email" required>
                   <Input
-                    id="login-password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Votre mot de passe"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    autoFocus
+                    placeholder="nom.prenom@sofinance.inves"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
                   />
-                  <button
-                    type="button"
-                    className="password-input__toggle"
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={
-                      showPassword
-                        ? "Masquer le mot de passe"
-                        : "Afficher le mot de passe"
-                    }
-                  >
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
-              </Field>
+                </Field>
 
-              <Button
-                type="submit"
-                size="lg"
-                block
-                loading={submitting}
-                icon={!submitting ? <ArrowRight size={17} /> : undefined}
-              >
-                Se connecter
-              </Button>
-            </div>
-          </form>
+                <Field label="Mot de passe" htmlFor="login-password" required>
+                  <div className="password-input">
+                    <Input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="Votre mot de passe"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="password-input__toggle"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      aria-label={
+                        showPassword
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
+                      }
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </Field>
 
+                <Button
+                  type="submit"
+                  size="lg"
+                  block
+                  loading={submitting}
+                  icon={!submitting ? <ArrowRight size={17} /> : undefined}
+                >
+                  Se connecter
+                </Button>
+              </div>
+            </form>
 
-          <p className="login-form__footer">
-            Un problème d'accès ? Contactez le service informatique.
-          </p>
-        </div>
-      </section>
+            <p className="login-form__footer">
+              Un problème d'accès ? Contactez le service informatique.
+            </p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

@@ -122,6 +122,15 @@
 .sidebar-link__icon {
   flex-shrink: 0;
   opacity: 0.9;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sidebar-link:hover .sidebar-link__icon {
+  transform: translateX(2px) scale(1.08);
+}
+
+.sidebar-link--active .sidebar-link__icon {
+  transform: scale(1.05);
 }
 
 .sidebar-footer {

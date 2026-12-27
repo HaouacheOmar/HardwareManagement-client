@@ -42,7 +42,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || loading}
         {...props}
       >
-        {loading ? <span className="btn__spinner" aria-hidden /> : icon}
+        {loading ? (
+          <span className="btn__spinner" aria-hidden />
+        ) : icon ? (
+          <span className="btn__icon" aria-hidden>
+            {icon}
+          </span>
+        ) : null}
         {children}
       </button>
     );
