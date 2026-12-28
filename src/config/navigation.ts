@@ -118,6 +118,7 @@ export const NAV_SECTIONS: NavSection[] = [
 
 export const EXTRA_ROUTES: Record<string, { label: string; section: string }> = {
   "/profil": { label: "Mon profil", section: "Général" },
+  "/parametres": { label: "Paramètres", section: "Général" },
   "/403": { label: "Accès restreint", section: "Système" },
 };
 

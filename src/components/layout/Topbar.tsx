@@ -8,11 +8,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  UserRound,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getRouteMeta } from "@/config/navigation";
 import { getInitials } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { NotificationsBell } from "./NotificationsBell";
 
 export function Topbar({
@@ -105,6 +107,8 @@ export function Topbar({
           {formattedDate}
         </span>
 
+        <ThemeToggle />
+
         <NotificationsBell />
 
         <div className="user-menu" ref={menuRef}>
@@ -139,8 +143,16 @@ export function Topbar({
                 className="user-menu__item"
                 role="menuitem"
               >
-                <Settings size={16} />
+                <UserRound size={16} />
                 Mon profil
+              </NavLink>
+              <NavLink
+                to="/parametres"
+                className="user-menu__item"
+                role="menuitem"
+              >
+                <Settings size={16} />
+                Paramètres
               </NavLink>
               <button
                 type="button"

@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getErrorMessage } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export function LoginPage() {
   const { user, login } = useAuth();
@@ -59,6 +60,7 @@ export function LoginPage() {
 
   return (
     <div className="login-page">
+      <ThemeToggle className="theme-toggle--floating" />
       <div className="login-shell">
         <section className="login-brand">
           <span className="login-brand__aura" aria-hidden />

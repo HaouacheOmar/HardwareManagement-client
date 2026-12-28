@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Thème sombre — bleu nuit très foncé (pas de noir pur)
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary: #4b93f7;
+  --primary-dark: #3c76c6;
+  --primary-darker: #264c80;
+  --primary-soft: rgba(75, 147, 247, 0.18);
+  --primary-softer: rgba(75, 147, 247, 0.09);
+  --primary-contrast: #05101f;
+
+  --accent: #60a5fa;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+
+  --bg: #060f1e;
+  --surface: #0b1b32;
+  --surface-muted: #0f2440;
+  --text: #e6effb;
+  --text-secondary: #a9bcd8;
+  --text-muted: #7d93b3;
+  --border: #1a3150;
+  --border-strong: #28466b;
+
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.14);
+  --violet: #a78bfa;
+  --violet-soft: rgba(167, 139, 250, 0.14);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 14px 34px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 30px 70px rgba(0, 0, 0, 0.55);
+
+  --sidebar-from: #0a2a52;
+  --sidebar-mid: #071d3a;
+  --sidebar-to: #041226;
+  --sidebar-glow: rgba(96, 165, 250, 0.16);
+}
+
+/* ---------- Base / scrollbar ---------- */
+:root[data-theme="dark"] ::selection {
+  background: rgba(96, 165, 250, 0.3);
+}
+
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #243a5a;
+  border-color: var(--bg);
+}
+
+/* ---------- Formulaires / composants ---------- */
+:root[data-theme="dark"] .input::placeholder,
+:root[data-theme="dark"] .textarea::placeholder {
+  color: #6f86a6;
+}
+
+:root[data-theme="dark"] .input:hover,
+:root[data-theme="dark"] .select:hover,
+:root[data-theme="dark"] .textarea:hover {
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] .input:focus,
+:root[data-theme="dark"] .select:focus,
+:root[data-theme="dark"] .textarea:focus {
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18);
+}
+
+:root[data-theme="dark"] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a9bcd8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="dark"] .error-state {
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .skeleton {
+  background: linear-gradient(
+    90deg,
+    #132946 25%,
+    #1c3859 37%,
+    #132946 63%
+  );
+  background-size: 400% 100%;
+}
+
+:root[data-theme="dark"] .btn:hover:not(:disabled) {
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Sidebar ---------- */
+:root[data-theme="dark"] .sidebar-link--active,
+:root[data-theme="dark"] .sidebar-link--active:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* ---------- Topbar / navbar ---------- */
+:root[data-theme="dark"] .app-topbar {
+  background: rgba(8, 21, 41, 0.88);
+}
+
+:root[data-theme="dark"] .notif-item--unread {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+:root[data-theme="dark"] .notif-item--unread:hover {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: rgba(251, 191, 36, 0.13);
+}
+
+:root[data-theme="dark"] .notif-item__tag {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Page de connexion ---------- */
+:root[data-theme="dark"] .login-page {
+  background:
+    radial-gradient(
+      circle at 10% 12%,
+      color-mix(in srgb, var(--primary) 22%, transparent),
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 90% 88%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 40%
+    ),
+    linear-gradient(145deg, #040c18 0%, #071527 48%, #030a14 100%);
+}
+
+:root[data-theme="dark"] .login-page::before {
+  background-image: radial-gradient(
+    rgba(96, 165, 250, 0.16) 1px,
+    transparent 1px
+  );
+}
+
+:root[data-theme="dark"] .login-page::after {
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.25), transparent 66%);
+}
+
+:root[data-theme="dark"] .login-shell {
+  box-shadow:
+    0 36px 80px -24px rgba(0, 0, 0, 0.65),
+    0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .login-panel {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(37, 99, 235, 0.12), transparent 38%),
+    radial-gradient(circle at 0% 100%, rgba(96, 165, 250, 0.07), transparent 36%),
+    var(--surface);
+}
+
+:root[data-theme="dark"] .login-panel::before {
+  border-color: rgba(96, 165, 250, 0.12);
+}
+
+:root[data-theme="dark"] .login-form__logo {
+  filter: brightness(0) invert(1);
+}
+
+:root[data-theme="dark"] .login-form .btn--lg {
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- Alertes du tableau de bord ---------- */
+:root[data-theme="dark"] .alert-item--warning {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+}

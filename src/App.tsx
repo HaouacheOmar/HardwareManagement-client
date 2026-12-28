@@ -4,6 +4,7 @@ import { RequireAuth, RequireRole } from "@/components/auth/Guards";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { ProfilePage } from "@/pages/ProfilePage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { DepartementsPage } from "@/pages/organization/DepartementsPage";
 import { EmployesPage } from "@/pages/organization/EmployesPage";
@@ -28,6 +29,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
           <Route path="profil" element={<ProfilePage />} />
+          <Route path="parametres" element={<SettingsPage />} />
 
           <Route element={<RequireRole roles={["ADMIN_IT"]} />}>
             <Route
