@@ -6,9 +6,11 @@ import { cn } from "@/lib/format";
 
 export function Sidebar({
   open,
+  collapsed,
   onClose,
 }: {
   open: boolean;
+  collapsed: boolean;
   onClose: () => void;
 }) {
   const { user } = useAuth();
@@ -16,7 +18,13 @@ export function Sidebar({
   if (!user) return null;
 
   return (
-    <aside className={cn("app-sidebar", open && "app-sidebar--open")}>
+    <aside
+      className={cn(
+        "app-sidebar",
+        open && "app-sidebar--open",
+        collapsed && "app-sidebar--collapsed",
+      )}
+    >
       <div className="sidebar-brand">
         <span className="sidebar-brand__mark">
           <img
@@ -25,7 +33,7 @@ export function Sidebar({
             className="sidebar-brand__logo"
           />
         </span>
-        <div>
+        <div className="sidebar-brand__text">
           <p className="sidebar-brand__name">SOFINANCE SPA</p>
           <p className="sidebar-brand__tagline">Gestion centralisée</p>
         </div>
@@ -49,12 +57,13 @@ export function Sidebar({
                     to={item.to}
                     end={item.end}
                     onClick={onClose}
+                    title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn("sidebar-link", isActive && "sidebar-link--active")
                     }
                   >
                     <Icon className="sidebar-link__icon" size={18} />
-                    <span>{item.label}</span>
+                    <span className="sidebar-link__label">{item.label}</span>
                   </NavLink>
                 );
               })}

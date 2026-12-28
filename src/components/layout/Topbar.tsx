@@ -5,6 +5,8 @@ import {
   ChevronDown,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,7 +15,13 @@ import { getInitials } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { NotificationsBell } from "./NotificationsBell";
 
-export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
+export function Topbar({
+  collapsed,
+  onMenuClick,
+}: {
+  collapsed: boolean;
+  onMenuClick: () => void;
+}) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -65,9 +73,21 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           type="button"
           className="btn btn--ghost btn--icon topbar__menu"
           onClick={onMenuClick}
-          aria-label="Ouvrir le menu"
+          aria-label={collapsed ? "Afficher la sidebar" : "Réduire la sidebar"}
+          title={collapsed ? "Afficher la sidebar" : "Réduire la sidebar"}
         >
-          <Menu size={20} />
+          <Menu size={20} className="topbar__menu-icon topbar__menu-icon--mobile" />
+          {collapsed ? (
+            <PanelLeftOpen
+              size={19}
+              className="topbar__menu-icon topbar__menu-icon--desktop"
+            />
+          ) : (
+            <PanelLeftClose
+              size={19}
+              className="topbar__menu-icon topbar__menu-icon--desktop"
+            />
+          )}
         </button>
         <div className="topbar__heading">
           <p className="topbar__title">{meta.label}</p>
