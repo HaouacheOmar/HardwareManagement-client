@@ -1,4 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -73,8 +78,31 @@ export function LoginPage() {
               />
             </span>
             <span className="login-brand__wordmark">
-              <span className="login-brand__wordmark-name">SOFINANCE</span>
-              <span className="login-brand__wordmark-suffix">SPA</span>
+              <span className="sr-only">SOFINANCE SPA</span>
+              <span className="login-brand__wordmark-name" aria-hidden="true">
+                {"SOFINANCE".split("").map((char, index) => (
+                  <span
+                    key={`${char}-${index}`}
+                    className="login-brand__letter"
+                    style={{ "--letter-index": index } as CSSProperties}
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
+              <span className="login-brand__wordmark-suffix" aria-hidden="true">
+                {"SPA".split("").map((char, index) => (
+                  <span
+                    key={`${char}-${index}`}
+                    className="login-brand__letter"
+                    style={
+                      { "--letter-index": index + 10 } as CSSProperties
+                    }
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
             </span>
           </div>
 
