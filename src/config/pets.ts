@@ -1,0 +1,281 @@
+export type PetCategory = "classic" | "pokemon";
+export type PetElement = "electric" | "fire" | "water" | "grass";
+
+export const PETS = [
+  {
+    id: "cat",
+    label: "Chat",
+    description: "Curieux et câlin",
+    category: "classic",
+  },
+  {
+    id: "dog",
+    label: "Chien",
+    description: "Fidèle et joyeux",
+    category: "classic",
+  },
+  {
+    id: "rabbit",
+    label: "Lapin",
+    description: "Tout doux, tout timide",
+    category: "classic",
+  },
+  {
+    id: "fox",
+    label: "Renard",
+    description: "Malin et espiègle",
+    category: "classic",
+  },
+  {
+    id: "penguin",
+    label: "Manchot",
+    description: "Toujours de bonne humeur",
+    category: "classic",
+  },
+  {
+    id: "pikachu",
+    label: "Pikachu",
+    description: "Électrique et espiègle",
+    category: "pokemon",
+    generation: 1,
+    element: "electric",
+  },
+  {
+    id: "bulbasaur",
+    label: "Bulbizarre",
+    description: "Plante · Gén. 1",
+    category: "pokemon",
+    generation: 1,
+    element: "grass",
+  },
+  {
+    id: "charmander",
+    label: "Salamèche",
+    description: "Feu · Gén. 1",
+    category: "pokemon",
+    generation: 1,
+    element: "fire",
+  },
+  {
+    id: "squirtle",
+    label: "Carapuce",
+    description: "Eau · Gén. 1",
+    category: "pokemon",
+    generation: 1,
+    element: "water",
+  },
+  {
+    id: "chikorita",
+    label: "Germignon",
+    description: "Plante · Gén. 2",
+    category: "pokemon",
+    generation: 2,
+    element: "grass",
+  },
+  {
+    id: "cyndaquil",
+    label: "Héricendre",
+    description: "Feu · Gén. 2",
+    category: "pokemon",
+    generation: 2,
+    element: "fire",
+  },
+  {
+    id: "totodile",
+    label: "Kaiminus",
+    description: "Eau · Gén. 2",
+    category: "pokemon",
+    generation: 2,
+    element: "water",
+  },
+  {
+    id: "treecko",
+    label: "Arcko",
+    description: "Plante · Gén. 3",
+    category: "pokemon",
+    generation: 3,
+    element: "grass",
+  },
+  {
+    id: "torchic",
+    label: "Poussifeu",
+    description: "Feu · Gén. 3",
+    category: "pokemon",
+    generation: 3,
+    element: "fire",
+  },
+  {
+    id: "mudkip",
+    label: "Gobou",
+    description: "Eau · Gén. 3",
+    category: "pokemon",
+    generation: 3,
+    element: "water",
+  },
+  {
+    id: "turtwig",
+    label: "Tortipouss",
+    description: "Plante · Gén. 4",
+    category: "pokemon",
+    generation: 4,
+    element: "grass",
+  },
+  {
+    id: "chimchar",
+    label: "Ouisticram",
+    description: "Feu · Gén. 4",
+    category: "pokemon",
+    generation: 4,
+    element: "fire",
+  },
+  {
+    id: "piplup",
+    label: "Tiplouf",
+    description: "Eau · Gén. 4",
+    category: "pokemon",
+    generation: 4,
+    element: "water",
+  },
+  {
+    id: "snivy",
+    label: "Vipelierre",
+    description: "Plante · Gén. 5",
+    category: "pokemon",
+    generation: 5,
+    element: "grass",
+  },
+  {
+    id: "tepig",
+    label: "Gruikui",
+    description: "Feu · Gén. 5",
+    category: "pokemon",
+    generation: 5,
+    element: "fire",
+  },
+  {
+    id: "oshawott",
+    label: "Moustillon",
+    description: "Eau · Gén. 5",
+    category: "pokemon",
+    generation: 5,
+    element: "water",
+  },
+  {
+    id: "chespin",
+    label: "Marisson",
+    description: "Plante · Gén. 6",
+    category: "pokemon",
+    generation: 6,
+    element: "grass",
+  },
+  {
+    id: "fennekin",
+    label: "Feunnec",
+    description: "Feu · Gén. 6",
+    category: "pokemon",
+    generation: 6,
+    element: "fire",
+  },
+  {
+    id: "froakie",
+    label: "Grenousse",
+    description: "Eau · Gén. 6",
+    category: "pokemon",
+    generation: 6,
+    element: "water",
+  },
+  {
+    id: "rowlet",
+    label: "Brindibou",
+    description: "Plante · Gén. 7",
+    category: "pokemon",
+    generation: 7,
+    element: "grass",
+  },
+  {
+    id: "litten",
+    label: "Flamiaou",
+    description: "Feu · Gén. 7",
+    category: "pokemon",
+    generation: 7,
+    element: "fire",
+  },
+  {
+    id: "popplio",
+    label: "Otaquin",
+    description: "Eau · Gén. 7",
+    category: "pokemon",
+    generation: 7,
+    element: "water",
+  },
+  {
+    id: "grookey",
+    label: "Ouistempo",
+    description: "Plante · Gén. 8",
+    category: "pokemon",
+    generation: 8,
+    element: "grass",
+  },
+  {
+    id: "scorbunny",
+    label: "Flambino",
+    description: "Feu · Gén. 8",
+    category: "pokemon",
+    generation: 8,
+    element: "fire",
+  },
+  {
+    id: "sobble",
+    label: "Larméléon",
+    description: "Eau · Gén. 8",
+    category: "pokemon",
+    generation: 8,
+    element: "water",
+  },
+  {
+    id: "sprigatito",
+    label: "Poussacha",
+    description: "Plante · Gén. 9",
+    category: "pokemon",
+    generation: 9,
+    element: "grass",
+  },
+  {
+    id: "fuecoco",
+    label: "Chochodile",
+    description: "Feu · Gén. 9",
+    category: "pokemon",
+    generation: 9,
+    element: "fire",
+  },
+  {
+    id: "quaxly",
+    label: "Coiffeton",
+    description: "Eau · Gén. 9",
+    category: "pokemon",
+    generation: 9,
+    element: "water",
+  },
+  {
+    id: "none",
+    label: "Aucun",
+    description: "Masquer le compagnon",
+    category: "classic",
+  },
+] as const;
+
+export type PetId = (typeof PETS)[number]["id"];
+
+export const DEFAULT_PET_ID: PetId = "cat";
+
+export const POKEMON_GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+export function isPetId(value: string | null): value is PetId {
+  return PETS.some((pet) => pet.id === value);
+}
+
+export function getPetElement(pet: PetId): PetElement | "heart" {
+  const definition = PETS.find((item) => item.id === pet);
+  if (definition && "element" in definition) return definition.element;
+  return "heart";
+}

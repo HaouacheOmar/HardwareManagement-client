@@ -1,5 +1,27 @@
-import { Check, Moon, Palette, RotateCcw, Sun, Type } from "lucide-react";
+import {
+  Check,
+  Moon,
+  Palette,
+  PawPrint,
+  RotateCcw,
+  Sun,
+  Type,
+} from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
+import { PETS, POKEMON_GENERATIONS, type PetId } from "@/config/pets";
+import { PetFigure } from "@/components/ui/PetWidget";
+
+const GEN_REGIONS: Record<number, string> = {
+  1: "Kanto",
+  2: "Johto",
+  3: "Hoenn",
+  4: "Sinnoh",
+  5: "Unys",
+  6: "Kalos",
+  7: "Alola",
+  8: "Galar",
+  9: "Paldea",
+};
 import {
   FONTS,
   PALETTES,
@@ -26,6 +48,8 @@ export function SettingsPage() {
     setPalette,
     font: fontId,
     setFont,
+    pet,
+    setPet,
     resetPreferences,
   } = useTheme();
 
@@ -113,6 +137,112 @@ export function SettingsPage() {
                 </span>
               </button>
             </div>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Compagnon"
+            subtitle="Choisissez le petit compagnon affiché dans la barre supérieure, à côté du calendrier."
+            actions={<PawPrint size={18} color="var(--text-muted)" />}
+          />
+          <CardBody>
+            <div className="pet-grid" role="group" aria-label="Compagnons">
+              {PETS.filter((item) => item.category === "classic").map((item) => {
+                const selected = item.id === pet;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cn(
+                      "pet-card",
+                      selected && "pet-card--active",
+                    )}
+                    onClick={() => setPet(item.id)}
+                    aria-pressed={selected}
+                  >
+                    <span className="pet-card__preview" aria-hidden>
+                      {item.id === "none" ? (
+                        <span className="pet-card__none">—</span>
+                      ) : (
+                        <PetFigure pet={item.id} className="pet-figure--card" />
+                      )}
+                    </span>
+                    <span className="pet-card__body">
+                      <span className="pet-card__label">
+                        {item.label}
+                        {selected && <Check size={14} />}
+                      </span>
+                      <span className="pet-card__desc">{item.description}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {POKEMON_GENERATIONS.map((generation) => {
+              const list = PETS.filter(
+                (item) =>
+                  item.category === "pokemon" &&
+                  "generation" in item &&
+                  item.generation === generation,
+              );
+              if (list.length === 0) return null;
+              return (
+                <div key={generation} className="pet-group">
+                  <p className="pet-group__title">
+                    Pokémon · Génération {generation}
+                    {GEN_REGIONS[generation]
+                      ? ` — ${GEN_REGIONS[generation]}`
+                      : ""}
+                  </p>
+                  <div
+                    className="pet-grid"
+                    role="group"
+                    aria-label={`Pokémon génération ${generation}`}
+                  >
+                    {list.map((item) => {
+                      const selected = item.id === pet;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={cn(
+                            "pet-card",
+                            selected && "pet-card--active",
+                          )}
+                          onClick={() => setPet(item.id as PetId)}
+                          aria-pressed={selected}
+                        >
+                          <span className="pet-card__preview" aria-hidden>
+                            <PetFigure
+                              pet={item.id as Exclude<PetId, "none">}
+                              className="pet-figure--card"
+                            />
+                          </span>
+                          <span className="pet-card__body">
+                            <span className="pet-card__label">
+                              {item.label}
+                              {selected && <Check size={14} />}
+                            </span>
+                            <span className="pet-card__desc">
+                              {item.description}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+
+            <p className="settings-hint">
+              Astuce : dans la barre supérieure, survolez ou cliquez sur le
+              compagnon pour déclencher son effet (éclair, flamme, gouttes
+              d&apos;eau ou feuilles pour les Pokémon), double-cliquez pour le
+              faire sauter et glissez-le pour le déplacer.
+            </p>
           </CardBody>
         </Card>
 

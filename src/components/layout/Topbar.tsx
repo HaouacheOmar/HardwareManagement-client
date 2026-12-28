@@ -15,6 +15,7 @@ import { getRouteMeta } from "@/config/navigation";
 import { getInitials } from "@/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { PetWidget } from "@/components/ui/PetWidget";
 import { NotificationsBell } from "./NotificationsBell";
 
 export function Topbar({
@@ -106,6 +107,8 @@ export function Topbar({
           <CalendarDays size={15} />
           {formattedDate}
         </span>
+
+        <PetWidget />
 
         <ThemeToggle />
 

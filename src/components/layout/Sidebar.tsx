@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { NAV_SECTIONS } from "@/config/navigation";
@@ -34,7 +35,23 @@ export function Sidebar({
           />
         </span>
         <div className="sidebar-brand__text">
-          <p className="sidebar-brand__name">SOFINANCE SPA</p>
+          <p className="sidebar-brand__name">
+            <span className="sr-only">SOFINANCE SPA</span>
+            <span className="sidebar-brand__word" aria-hidden="true">
+              {"SOFINANCE SPA".split("").map((char, index) => (
+                <span
+                  key={`${char}-${index}`}
+                  className={cn(
+                    "sidebar-brand__letter",
+                    char === " " && "sidebar-brand__letter--space",
+                  )}
+                  style={{ "--letter-index": index } as CSSProperties}
+                >
+                  {char === " " ? "\u00A0" : char}
+                </span>
+              ))}
+            </span>
+          </p>
           <p className="sidebar-brand__tagline">Gestion centralisée</p>
         </div>
       </div>

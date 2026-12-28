@@ -17,21 +17,29 @@ import {
   getPalette,
   type ThemeMode,
 } from "@/config/preferences";
+import {
+  DEFAULT_PET_ID,
+  isPetId,
+  type PetId,
+} from "@/config/pets";
 
 export type Theme = ThemeMode;
 
 const THEME_KEY = "sofinance.theme";
 const PALETTE_KEY = "sofinance.palette";
 const FONT_KEY = "sofinance.font";
+const PET_KEY = "sofinance.pet";
 
 interface ThemeContextValue {
   theme: Theme;
   palette: string;
   font: string;
+  pet: PetId;
   toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
   setPalette: (palette: string) => void;
   setFont: (font: string) => void;
+  setPet: (pet: PetId) => void;
   resetPreferences: () => void;
 }
 
@@ -72,10 +80,16 @@ function getInitialFont(): string {
     : DEFAULT_FONT_ID;
 }
 
+function getInitialPet(): PetId {
+  const stored = readStorage(PET_KEY);
+  return isPetId(stored) ? stored : DEFAULT_PET_ID;
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
   const [paletteId, setPaletteId] = useState<string>(getInitialPalette);
   const [fontId, setFontId] = useState<string>(getInitialFont);
+  const [pet, setPetState] = useState<PetId>(getInitialPet);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -119,6 +133,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [fontId]);
 
+  useEffect(() => {
+    document.documentElement.dataset.pet = pet;
+    try {
+      localStorage.setItem(PET_KEY, pet);
+    } catch {
+      // ignore
+    }
+  }, [pet]);
+
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
   }, []);
@@ -135,10 +158,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setFontId(FONTS.some((font) => font.id === next) ? next : DEFAULT_FONT_ID);
   }, []);
 
+  const setPet = useCallback((next: PetId) => {
+    setPetState(isPetId(next) ? next : DEFAULT_PET_ID);
+  }, []);
+
   const resetPreferences = useCallback(() => {
     setThemeState("light");
     setPaletteId(DEFAULT_PALETTE_ID);
     setFontId(DEFAULT_FONT_ID);
+    setPetState(DEFAULT_PET_ID);
   }, []);
 
   const value = useMemo(
@@ -146,20 +174,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       theme,
       palette: paletteId,
       font: fontId,
+      pet,
       toggleTheme,
       setTheme,
       setPalette,
       setFont,
+      setPet,
       resetPreferences,
     }),
     [
       theme,
       paletteId,
       fontId,
+      pet,
       toggleTheme,
       setTheme,
       setPalette,
       setFont,
+      setPet,
       resetPreferences,
     ],
   );
