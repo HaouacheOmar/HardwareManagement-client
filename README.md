@@ -15,7 +15,7 @@ Interface React de gestion du parc informatique : catalogue, stock, mouvements
 
 ## Prérequis
 
-- Node.js 20+ et npm
+- Node.js 26+ et npm
 - Le backend `HardwareManagement` démarré sur `http://127.0.0.1:8000`
 
 ## Démarrage
@@ -57,7 +57,7 @@ src/
 ├── components/     # UI réutilisable (Button, Modal, DataTable, champs, layout…)
 ├── config/         # navigation et libellés de menu
 ├── contexts/       # AuthContext, ToastContext
-├── hooks/          # données de référence (départements, types, employés)
+├── hooks/          # données de référence (départements, types)
 ├── lib/            # constantes métier, helpers de formatage, debounce
 ├── pages/          # écrans par domaine (organization, catalog, inventory, tracking)
 └── styles/         # tokens, base, composants, layout, pages
@@ -70,8 +70,7 @@ utilisateur via des toasts.
 ## Contrats API
 
 - Enveloppe paginée standard : `{ count, page, page_size, num_pages, next, previous, results }`.
-- Les listes du **catalogue** renvoient un tableau brut : `getList()` normalise
-  les deux formes côté client.
+- Toutes les listes utilisent cette enveloppe : lisez-les avec `getList()`.
 - Erreurs métier `{ detail, code }` et erreurs de champs DRF sont affichées via
   `getErrorMessage` / `getFieldErrors`.
 
@@ -81,14 +80,14 @@ Les écrans et actions respectent les permissions du backend :
 
 | Rôle                  | Périmètre                                                       |
 | --------------------- | --------------------------------------------------------------- |
-| `ADMIN_IT` + service IT | Organisation, catalogue, stock                                  |
-| `GESTIONNAIRE_STOCK` + service IT | Catalogue, approvisionnements, affectations, dotations, suivi |
+| `ADMIN_IT` + service IT | Tout, y compris les rôles                                       |
+| `OPERATEUR_IT` + service IT | Catalogue, approvisionnements, affectations, dotations, suivi |
 | `EMPLOYE`             | Consultation de son périmètre, déclaration des retours          |
 
 ## Notes
 
-- La génération des bons PDF est **asynchrone** (Celery + Redis côté backend) :
-  l'API répond `202` et le PDF est produit par le worker.
+- Le bon PDF est généré pendant la requête : l'API renvoie directement le
+  fichier à télécharger.
 - Les listes du catalogue sont mises en cache Redis côté serveur : sans Redis
   local, chaque requête peut prendre plusieurs secondes avant de revenir.
 

@@ -1,6 +1,6 @@
 export type ThemeMode = "light" | "dark";
 
-export interface PaletteDefinition {
+interface PaletteDefinition {
   id: string;
   label: string;
   description: string;
@@ -43,7 +43,7 @@ function rgbToHex([r, g, b]: [number, number, number]) {
 }
 
 /** Mélange deux couleurs hex (amount = part de target, 0..1). */
-export function mixColors(hex: string, targetHex: string, amount: number) {
+function mixColors(hex: string, targetHex: string, amount: number) {
   const a = hexToRgb(hex);
   const b = hexToRgb(targetHex);
   return rgbToHex([
@@ -53,7 +53,7 @@ export function mixColors(hex: string, targetHex: string, amount: number) {
   ]);
 }
 
-export function rgba(hex: string, alpha: number) {
+function rgba(hex: string, alpha: number) {
   const [r, g, b] = hexToRgb(hex);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
@@ -69,7 +69,7 @@ function luminance(hex: string) {
 }
 
 /** Choisit un texte clair ou sombre selon le fond. */
-export function getContrastColor(backgroundHex: string) {
+function getContrastColor(backgroundHex: string) {
   const lum = luminance(backgroundHex);
   const contrastWithWhite = 1.05 / (lum + 0.05);
   const contrastWithDark = (lum + 0.05) / (luminance("#05101f") + 0.05);

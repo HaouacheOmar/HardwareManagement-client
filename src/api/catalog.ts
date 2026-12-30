@@ -1,7 +1,8 @@
-import { get, getList, patch, post, put } from "./client";
+import { get, getList, post, put } from "./client";
 import type {
   Consommable,
   ConsommablePayload,
+  HistoriqueStatut,
   Investissement,
   InvestissementPayload,
   ListParams,
@@ -36,8 +37,6 @@ export const typesInvestissementApi = {
 export const typesConsommableApi = {
   list: (params?: ListParams) =>
     getList<TypeConsommable>("/catalog/types-consommable/", params),
-  get: (id: number) =>
-    get<TypeConsommable>(`/catalog/types-consommable/${id}/`),
   create: (payload: TypeConsommablePayload) =>
     post<TypeConsommable>("/catalog/types-consommable/", payload),
   update: (id: number, payload: TypeConsommablePayload) =>
@@ -47,8 +46,6 @@ export const typesConsommableApi = {
 export const investissementsApi = {
   list: (params?: ListParams) =>
     getList<Investissement>("/catalog/investissements/", params),
-  get: (id: number) =>
-    get<Investissement>(`/catalog/investissements/${id}/`),
   create: (payload: InvestissementPayload) =>
     post<Investissement>("/catalog/investissements/", payload),
   nextCode: (params: {
@@ -62,6 +59,8 @@ export const investissementsApi = {
     ),
   update: (id: number, payload: InvestissementPayload) =>
     put<Investissement>(`/catalog/investissements/${id}/`, payload),
+  historique: (id: number) =>
+    getList<HistoriqueStatut>(`/catalog/investissements/${id}/historique/`),
   changeStatut: (
     id: number,
     statut: StatutInvestissement,
@@ -71,20 +70,15 @@ export const investissementsApi = {
       statut,
       observation,
     }),
-  patch: (id: number, payload: Partial<InvestissementPayload>) =>
-    patch<Investissement>(`/catalog/investissements/${id}/`, payload),
 };
 
 export const consommablesApi = {
   list: (params?: ListParams) =>
     getList<Consommable>("/catalog/consommables/", params),
-  get: (id: number) => get<Consommable>(`/catalog/consommables/${id}/`),
   create: (payload: ConsommablePayload) =>
     post<Consommable>("/catalog/consommables/", payload),
   update: (id: number, payload: ConsommablePayload) =>
     put<Consommable>(`/catalog/consommables/${id}/`, payload),
   changeStatut: (id: number, statut: StatutConsommable) =>
     post<Consommable>(`/catalog/consommables/${id}/statut/`, { statut }),
-  patch: (id: number, payload: Partial<ConsommablePayload>) =>
-    patch<Consommable>(`/catalog/consommables/${id}/`, payload),
 };

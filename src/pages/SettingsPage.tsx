@@ -11,17 +11,6 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { PETS, POKEMON_GENERATIONS, type PetId } from "@/config/pets";
 import { PetFigure } from "@/components/ui/PetWidget";
 
-const GEN_REGIONS: Record<number, string> = {
-  1: "Kanto",
-  2: "Johto",
-  3: "Hoenn",
-  4: "Sinnoh",
-  5: "Unys",
-  6: "Kalos",
-  7: "Alola",
-  8: "Galar",
-  9: "Paldea",
-};
 import {
   FONTS,
   PALETTES,
@@ -33,6 +22,18 @@ import { cn } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+
+const GEN_REGIONS: Record<number, string> = {
+  1: "Kanto",
+  2: "Johto",
+  3: "Hoenn",
+  4: "Sinnoh",
+  5: "Unys",
+  6: "Kalos",
+  7: "Alola",
+  8: "Galar",
+  9: "Paldea",
+};
 
 const FONT_GROUPS: { id: FontDefinition["category"]; label: string }[] = [
   { id: "sans", label: "Sans-serif" },
@@ -148,36 +149,14 @@ export function SettingsPage() {
           />
           <CardBody>
             <div className="pet-grid" role="group" aria-label="Compagnons">
-              {PETS.filter((item) => item.category === "classic").map((item) => {
-                const selected = item.id === pet;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={cn(
-                      "pet-card",
-                      selected && "pet-card--active",
-                    )}
-                    onClick={() => setPet(item.id)}
-                    aria-pressed={selected}
-                  >
-                    <span className="pet-card__preview" aria-hidden>
-                      {item.id === "none" ? (
-                        <span className="pet-card__none">—</span>
-                      ) : (
-                        <PetFigure pet={item.id} className="pet-figure--card" />
-                      )}
-                    </span>
-                    <span className="pet-card__body">
-                      <span className="pet-card__label">
-                        {item.label}
-                        {selected && <Check size={14} />}
-                      </span>
-                      <span className="pet-card__desc">{item.description}</span>
-                    </span>
-                  </button>
-                );
-              })}
+              {PETS.filter((item) => item.category === "classic").map((item) => (
+                <PetCard
+                  key={item.id}
+                  item={item}
+                  selected={item.id === pet}
+                  onSelect={setPet}
+                />
+              ))}
             </div>
 
             {POKEMON_GENERATIONS.map((generation) => {
@@ -201,37 +180,14 @@ export function SettingsPage() {
                     role="group"
                     aria-label={`Pokémon génération ${generation}`}
                   >
-                    {list.map((item) => {
-                      const selected = item.id === pet;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={cn(
-                            "pet-card",
-                            selected && "pet-card--active",
-                          )}
-                          onClick={() => setPet(item.id as PetId)}
-                          aria-pressed={selected}
-                        >
-                          <span className="pet-card__preview" aria-hidden>
-                            <PetFigure
-                              pet={item.id as Exclude<PetId, "none">}
-                              className="pet-figure--card"
-                            />
-                          </span>
-                          <span className="pet-card__body">
-                            <span className="pet-card__label">
-                              {item.label}
-                              {selected && <Check size={14} />}
-                            </span>
-                            <span className="pet-card__desc">
-                              {item.description}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
+                    {list.map((item) => (
+                      <PetCard
+                        key={item.id}
+                        item={item}
+                        selected={item.id === pet}
+                        onSelect={setPet}
+                      />
+                    ))}
                   </div>
                 </div>
               );
@@ -381,5 +337,39 @@ export function SettingsPage() {
         </Card>
       </div>
     </>
+  );
+}
+
+function PetCard({
+  item,
+  selected,
+  onSelect,
+}: {
+  item: (typeof PETS)[number];
+  selected: boolean;
+  onSelect: (id: PetId) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={cn("pet-card", selected && "pet-card--active")}
+      onClick={() => onSelect(item.id)}
+      aria-pressed={selected}
+    >
+      <span className="pet-card__preview" aria-hidden>
+        {item.id === "none" ? (
+          <span className="pet-card__none">—</span>
+        ) : (
+          <PetFigure pet={item.id} className="pet-figure--card" />
+        )}
+      </span>
+      <span className="pet-card__body">
+        <span className="pet-card__label">
+          {item.label}
+          {selected && <Check size={14} />}
+        </span>
+        <span className="pet-card__desc">{item.description}</span>
+      </span>
+    </button>
   );
 }

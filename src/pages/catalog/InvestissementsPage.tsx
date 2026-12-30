@@ -12,27 +12,29 @@ import type {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useDepartementsLookup, useTypesInvestissementLookup } from "@/hooks/useReferenceData";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
-import { ErrorState } from "@/components/feedback/ErrorState";
 import {
   INVESTISSEMENT_TRANSITIONS,
   STATUT_INVESTISSEMENT_LABELS,
   STATUT_INVESTISSEMENT_TONES,
   canManageCatalog,
+  isAdminIt,
   isItDepartment,
 } from "@/lib/constants";
 import { formatDate, formatNumber, todayIso } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { HistoriqueStatuts } from "./HistoriqueStatuts";
 
 const statutOptions = Object.entries(STATUT_INVESTISSEMENT_LABELS).map(
   ([value, label]) => ({ value, label }),
@@ -209,7 +211,15 @@ export function InvestissementsPage() {
       ...form,
       code_inventaire: form.code_inventaire.trim(),
       numero_serie: form.numero_serie?.trim() || null,
-      departement_actuel_id: form.departement_actuel_id || null,
+      // Le serveur refuse ce champ en modification : seul un bon d'affectation
+      // change le département d'un équipement.
+      departement_actuel_id: editing ? undefined : form.departement_actuel_id || null,
+      // Compteur inchangé : on ne l'envoie pas. Un relevé a pu l'augmenter
+      // depuis l'ouverture de la fenêtre et on l'écraserait.
+      compteur_actuel:
+        editing && form.compteur_actuel === editing.compteur_actuel
+          ? undefined
+          : form.compteur_actuel,
     };
     saveMutation.mutate(payload);
   };
@@ -406,31 +416,13 @@ export function InvestissementsPage() {
           <span className="badge badge--primary">{query.data?.count ?? 0} équipement(s)</span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={query.data?.results ?? []}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucun équipement"
-            emptyText="Les équipements sont généralement créés via un approvisionnement."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucun équipement"
+          emptyText="Les équipements sont généralement créés via un approvisionnement."
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -451,11 +443,7 @@ export function InvestissementsPage() {
         }
       >
         <form id="investissement-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="form-grid">
             <Field
               label="Modèle"
@@ -536,7 +524,16 @@ export function InvestissementsPage() {
                 }}
               />
             </Field>
-            <Field label="Compteur actuel" htmlFor="compteur_actuel" error={errors.compteur_actuel}>
+            <Field
+              label="Compteur actuel"
+              htmlFor="compteur_actuel"
+              hint={
+                editing && !isAdminIt(user)
+                  ? "Il ne peut qu'augmenter ; l'administrateur IT peut le corriger."
+                  : undefined
+              }
+              error={errors.compteur_actuel}
+            >
               <Input
                 id="compteur_actuel"
                 type="number"
@@ -554,12 +551,17 @@ export function InvestissementsPage() {
             <Field
               label="Département détenteur"
               htmlFor="departement_actuel_id"
-              hint="Laisser vide si l'équipement est encore au magasin IT."
+              hint={
+                editing
+                  ? "Pour changer de département, créez une affectation."
+                  : "Laisser vide si l'équipement est encore au magasin IT."
+              }
               error={errors.departement_actuel_id}
               className="field--full"
             >
               <Select
                 id="departement_actuel_id"
+                disabled={editing !== null}
                 value={form.departement_actuel_id ?? ""}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -633,6 +635,7 @@ export function InvestissementsPage() {
               )}
             </DetailGrid>
             <div className="divider" />
+            {it && <HistoriqueStatuts investissementId={detailTarget.id} />}
             <p className="help-text">
               Dernière mise à jour : {formatDate(detailTarget.updated_at)}
             </p>
@@ -677,15 +680,15 @@ export function InvestissementsPage() {
               <Textarea
                 id="observation"
                 value={observation}
+                maxLength={500}
                 onChange={(event) => setObservation(event.target.value)}
                 placeholder="Motif du changement de statut…"
               />
             </Field>
             {newStatut === "AFFECTE" && !statusTarget.departement_actuel && (
               <div className="summary-box">
-                Aucun département n'est rattaché à cet équipement. Modifiez d'abord sa
-                fiche pour renseigner le département détenteur, puis revenez changer le
-                statut.
+                Aucun département n'est rattaché à cet équipement. Créez plutôt une
+                affectation : elle change le statut et produit le bon.
               </div>
             )}
           </div>

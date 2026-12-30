@@ -23,7 +23,7 @@ import {
   type PetId,
 } from "@/config/pets";
 
-export type Theme = ThemeMode;
+type Theme = ThemeMode;
 
 const THEME_KEY = "sofinance.theme";
 const PALETTE_KEY = "sofinance.palette";
@@ -50,6 +50,14 @@ function readStorage(key: string): string | null {
     return localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Le navigateur refuse le stockage : le choix vaut jusqu'au rechargement.
   }
 }
 
@@ -95,11 +103,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
-    try {
-      localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // ignore
-    }
+    writeStorage(THEME_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute("content", theme === "dark" ? "#081529" : "#074589");
@@ -114,11 +118,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       root.style.setProperty(key, value);
     }
     root.dataset.palette = palette.id;
-    try {
-      localStorage.setItem(PALETTE_KEY, palette.id);
-    } catch {
-      // ignore
-    }
+    writeStorage(PALETTE_KEY, palette.id);
   }, [paletteId, theme]);
 
   useEffect(() => {
@@ -126,20 +126,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const font = getFont(fontId);
     root.style.setProperty("--font-sans", font.family);
     root.dataset.font = font.id;
-    try {
-      localStorage.setItem(FONT_KEY, font.id);
-    } catch {
-      // ignore
-    }
+    writeStorage(FONT_KEY, font.id);
   }, [fontId]);
 
   useEffect(() => {
     document.documentElement.dataset.pet = pet;
-    try {
-      localStorage.setItem(PET_KEY, pet);
-    } catch {
-      // ignore
-    }
+    writeStorage(PET_KEY, pet);
   }, [pet]);
 
   const setTheme = useCallback((next: Theme) => {

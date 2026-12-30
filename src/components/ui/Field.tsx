@@ -7,7 +7,7 @@ import {
 } from "react";
 import { cn } from "@/lib/format";
 
-export interface FieldProps {
+interface FieldProps {
   label?: string;
   htmlFor?: string;
   hint?: string;
@@ -71,7 +71,7 @@ export const Select = forwardRef<
   );
 });
 
-export interface SelectOption {
+interface SelectOption {
   value: string | number;
   label: string;
   disabled?: boolean;
@@ -93,7 +93,7 @@ export function SelectOptions({ options }: { options: SelectOption[] }) {
   );
 }
 
-export interface CheckboxProps
+interface CheckboxProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   label: ReactNode;
 }

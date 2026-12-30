@@ -7,7 +7,7 @@ import type {
   VerdictDiagnostic,
 } from "@/api/types";
 
-export const ROLE_LABELS: Record<string, string> = {
+const ROLE_LABELS: Record<string, string> = {
   ADMIN_IT: "Administrateur IT",
   OPERATEUR_IT: "Opérateur IT",
   EMPLOYE: "Employé",
@@ -119,7 +119,7 @@ export const VERDICT_TONES: Record<VerdictDiagnostic, BadgeTone> = {
   ERREUR_DOTATION: "info",
 };
 
-export const ROLE_TONES: Record<string, BadgeTone> = {
+const ROLE_TONES: Record<string, BadgeTone> = {
   ADMIN_IT: "primary",
   OPERATEUR_IT: "violet",
   EMPLOYE: "neutral",
@@ -195,8 +195,11 @@ export function canManageStock(
   return hasPermission(user, "gerer_stock");
 }
 
-/** Le retrait relève du stock ou du suivi (miroir du backend). */
-export function canRetireConsommable(
+/**
+ * Retrait d'un consommable, réglages réseau et SNMP : réservés au service IT,
+ * avec le privilège stock ou suivi (même règle que le backend).
+ */
+export function canManageStockOrSuivi(
   user: EmployeProfile | null | undefined,
 ): boolean {
   return hasPermission(user, "gerer_stock") || hasPermission(user, "gerer_suivi");
@@ -221,30 +224,15 @@ export function isSnmpMismatchHandler(
   );
 }
 
-export function canCorrectSnmp(
-  user: EmployeProfile | null | undefined,
-): boolean {
-  return isSnmpMismatchHandler(user);
-}
-
-export function canReportReturn(
-  user: EmployeProfile | null | undefined,
-): boolean {
-  return Boolean(user?.est_actif && user?.departement);
-}
-
 /**
- * Les comptes IT privilégiés agissent sur tout le parc ; un employé ne peut
- * agir que sur les actifs (équipements, consommables) de son département.
+ * Pose d'un consommable, relevé et retour : les comptes IT privilégiés agissent
+ * pour tout le parc, un employé seulement pour son département.
  */
 export function canManageDepartmentAssets(
   user: EmployeProfile | null | undefined,
 ): boolean {
-  return (
-    canManageStock(user) ||
-    canManageSuivi(user) ||
-    (canReportReturn(user) && !isItDepartment(user))
-  );
+  if (isItDepartment(user)) return canManageStockOrSuivi(user);
+  return Boolean(user?.est_actif && user?.departement);
 }
 
 export const INVESTISSEMENT_TRANSITIONS: Record<

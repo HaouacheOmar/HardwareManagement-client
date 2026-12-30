@@ -288,7 +288,8 @@
 .input:disabled,
 .select:disabled,
 .textarea:disabled {
-  background: var(--surface-muted);
+  /* background-color seul : la flèche des listes ne doit pas se répéter. */
+  background-color: var(--surface-muted);
   color: var(--text-muted);
   cursor: not-allowed;
 }
@@ -340,29 +341,6 @@
   grid-column: 1 / -1;
 }
 
-.form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-muted);
-}
-
-.form-section__title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.form-section__hint {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -392,17 +370,6 @@
 .card__body {
   padding: 20px 22px 22px;
 }
-
-.card__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 16px 22px;
-  border-top: 1px solid var(--border);
-  background: var(--surface-muted);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-}
-
 
 .badge {
   display: inline-flex;
@@ -454,20 +421,6 @@
   border-radius: 50%;
   background: currentColor;
 }
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
 
 .avatar {
   display: inline-flex;
@@ -1121,6 +1074,56 @@
 }
 
 
+.search-select {
+  position: relative;
+}
+
+.search-select__panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.search-select__list {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.search-select__option {
+  padding: 9px 13px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.search-select__option[aria-selected="true"] {
+  font-weight: 600;
+}
+
+.search-select__option--active {
+  background: var(--primary-soft);
+}
+
+.search-select__info {
+  padding: 9px 13px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.search-select__list:not(:empty) + .search-select__info {
+  border-top: 1px solid var(--border);
+}
+
 .checkbox-list {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1265,6 +1268,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* Le bouton garde sa largeur : c'est le texte à côté qui passe à la ligne. */
+.snmp-panel__head > .btn {
+  flex-shrink: 0;
 }
 
 .snmp-panel__actions {

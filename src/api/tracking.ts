@@ -1,4 +1,4 @@
-import { get, post } from "./client";
+import { get, getList, post } from "./client";
 import type {
   ChangerAdresseIpSnmpPayload,
   CorrigerFicheSnmpPayload,
@@ -10,7 +10,6 @@ import type {
   LectureSNMP,
   ListParams,
   NotificationAlerte,
-  Paginated,
   ReleveCompteur,
   RelevePayload,
   ResultatTestSNMP,
@@ -22,9 +21,7 @@ import type {
 
 export const installationsApi = {
   list: (params?: ListParams) =>
-    get<Paginated<InstallationConsommable>>("/tracking/installations/", params),
-  get: (id: number) =>
-    get<InstallationConsommable>(`/tracking/installations/${id}/`),
+    getList<InstallationConsommable>("/tracking/installations/", params),
   create: (payload: InstallationPayload) =>
     post<InstallationConsommable>("/tracking/installations/", payload),
   installerEquipement: (payload: InstallationEquipementPayload) =>
@@ -43,9 +40,7 @@ export const installationsApi = {
 
 export const relevesApi = {
   list: (params?: ListParams) =>
-    get<Paginated<ReleveCompteur>>("/tracking/releves-compteur/", params),
-  get: (id: number) =>
-    get<ReleveCompteur>(`/tracking/releves-compteur/${id}/`),
+    getList<ReleveCompteur>("/tracking/releves-compteur/", params),
   create: (payload: RelevePayload) =>
     post<ReleveCompteur>("/tracking/releves-compteur/", payload),
   lireSnmp: (investissementId: number) =>
@@ -61,7 +56,7 @@ export const relevesApi = {
 
 export const notificationsApi = {
   list: (params?: ListParams) =>
-    get<Paginated<NotificationAlerte>>("/tracking/notifications/", params),
+    getList<NotificationAlerte>("/tracking/notifications/", params),
   markRead: (id: number) =>
     post<NotificationAlerte>(`/tracking/notifications/${id}/lire/`),
   markAllRead: () =>
@@ -77,9 +72,7 @@ export const snmpCorrectionsApi = {
 
 export const retoursApi = {
   list: (params?: ListParams) =>
-    get<Paginated<RetourConsommable>>("/tracking/retours/", params),
-  get: (id: number) =>
-    get<RetourConsommable>(`/tracking/retours/${id}/`),
+    getList<RetourConsommable>("/tracking/retours/", params),
   create: (payload: RetourPayload) =>
     post<RetourConsommable>("/tracking/retours/", payload),
   diagnostiquer: (id: number, payload: DiagnosticPayload) =>

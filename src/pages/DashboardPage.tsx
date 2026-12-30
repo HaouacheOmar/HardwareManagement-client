@@ -55,9 +55,9 @@ export function DashboardPage() {
     queryKey: queryKeys.installations({ actives: 1, page_size: 1 }),
     queryFn: () => installationsApi.list({ actives: 1, page_size: 1 }),
   });
-  const retoursQuery = useQuery({
-    queryKey: queryKeys.retours({ page_size: 100 }),
-    queryFn: () => retoursApi.list({ page_size: 100 }),
+  const retoursEnAttenteQuery = useQuery({
+    queryKey: queryKeys.retours({ est_traite: false, page_size: 1 }),
+    queryFn: () => retoursApi.list({ est_traite: false, page_size: 1 }),
   });
   const affectationsRecentQuery = useQuery({
     queryKey: queryKeys.affectations({ page_size: 3 }),
@@ -77,9 +77,7 @@ export function DashboardPage() {
     enabled: it,
   });
 
-  const pendingReturns =
-    retoursQuery.data?.results.filter((retour) => !retour.est_traite).length ??
-    0;
+  const pendingReturns = retoursEnAttenteQuery.data?.count ?? 0;
 
   const activities: Activity[] = [
     ...(approsQuery.data?.results.map((item) => ({

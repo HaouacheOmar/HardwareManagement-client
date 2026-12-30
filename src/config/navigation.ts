@@ -24,7 +24,7 @@ import {
   isItDepartment,
 } from "@/lib/constants";
 
-export interface NavItem {
+interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
@@ -32,7 +32,7 @@ export interface NavItem {
   visible?: (user: EmployeProfile) => boolean;
 }
 
-export interface NavSection {
+interface NavSection {
   title: string;
   items: NavItem[];
 }
@@ -128,10 +128,9 @@ export const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
-export const EXTRA_ROUTES: Record<string, { label: string; section: string }> = {
+const EXTRA_ROUTES: Record<string, { label: string; section: string }> = {
   "/profil": { label: "Mon profil", section: "Général" },
   "/parametres": { label: "Paramètres", section: "Général" },
-  "/403": { label: "Accès restreint", section: "Système" },
 };
 
 export function getRouteMeta(pathname: string): {

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { cn } from "@/lib/format";
+import { LoadingBlock } from "@/components/ui/EmptyState";
 
 const COLLAPSE_STORAGE_KEY = "sofinance.sidebar.collapsed";
 
@@ -64,7 +65,9 @@ export function AppShell() {
       <div className="app-main">
         <Topbar collapsed={sidebarCollapsed} onMenuClick={handleMenuClick} />
         <main className="app-content">
-          <Outlet />
+          <Suspense fallback={<LoadingBlock rows={5} />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Plus, Radio, RotateCcw, Stethoscope } from "lucide-react";
 import { relevesApi, retoursApi } from "@/api/tracking";
@@ -6,37 +6,40 @@ import { consommablesApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
 import type {
+  Consommable,
   RetourConsommable,
   RetourPayload,
   VerdictDiagnostic,
 } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import { useTypesConsommableLookup } from "@/hooks/useReferenceData";
+import { useDepartementsLookup, useTypesConsommableLookup } from "@/hooks/useReferenceData";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { Tabs } from "@/components/ui/Tabs";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
-import { ErrorState } from "@/components/feedback/ErrorState";
 import {
   VERDICT_LABELS,
   VERDICT_OPTIONS,
   VERDICT_TONES,
+  canManageDepartmentAssets,
   canManageSuivi,
-  canReportReturn,
+  isItDepartment,
 } from "@/lib/constants";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
 const EMPTY_FORM: RetourPayload = {
   type_consommable_id: 0,
-  consommable_id: null,
+  departement_id: null,
   quantite_retournee: 1,
   motif_retour: "",
 };
@@ -46,7 +49,7 @@ export function RetoursPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const canDiagnose = canManageSuivi(user);
-  const canDeclare = canReportReturn(user);
+  const canDeclare = canManageDepartmentAssets(user);
 
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState("pending");
@@ -54,6 +57,7 @@ export function RetoursPage() {
   const [detailTarget, setDetailTarget] = useState<RetourConsommable | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RetourPayload>(EMPTY_FORM);
+  const [piece, setPiece] = useState<Consommable | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
 
@@ -61,41 +65,40 @@ export function RetoursPage() {
   const [verdict, setVerdict] = useState<VerdictDiagnostic | "">("");
   const [commentaire, setCommentaire] = useState("");
   const [compteurFin, setCompteurFin] = useState("");
+  const [verdictError, setVerdictError] = useState<string | undefined>();
+  // Sans installation, il n'y a aucun compteur à comparer : l'IT doit choisir.
+  const verdictCalculable =
+    diagnoseTarget?.consommable != null && diagnoseTarget.consommable.statut !== "DOTE";
 
+  const isIt = isItDepartment(user);
   const typesQuery = useTypesConsommableLookup();
+  const departementsQuery = useDepartementsLookup();
 
+  const periodeParams = {
+    date_debut: periode.from || undefined,
+    date_fin: periode.to || undefined,
+  };
+  const params = {
+    ...periodeParams,
+    page,
+    est_traite: filter === "all" ? undefined : filter === "treated",
+  };
   const query = useQuery({
-    queryKey: queryKeys.retours({
-      page,
-      date_debut: periode.from || undefined,
-      date_fin: periode.to || undefined,
-    }),
-    queryFn: () =>
-      retoursApi.list({
-        page,
-        date_debut: periode.from || undefined,
-        date_fin: periode.to || undefined,
-      }),
+    queryKey: queryKeys.retours(params),
+    queryFn: () => retoursApi.list(params),
+  });
+
+  // Une page d'un seul élément suffit : on ne lit que le total.
+  const enAttenteParams = { ...periodeParams, est_traite: false, page_size: 1 };
+  const enAttenteQuery = useQuery({
+    queryKey: queryKeys.retours(enAttenteParams),
+    queryFn: () => retoursApi.list(enAttenteParams),
   });
 
   const selectedType = typesQuery.data?.results.find(
     (type) => type.id === form.type_consommable_id,
   );
   const traceable = selectedType?.est_tracable_unitairement ?? false;
-
-  const consommablesQuery = useQuery({
-    queryKey: queryKeys.consommables({
-      picker: true,
-      retour: true,
-      type_consommable_id: form.type_consommable_id,
-    }),
-    queryFn: () =>
-      consommablesApi.list({
-        type_consommable_id: form.type_consommable_id,
-        page_size: 100,
-      }),
-    enabled: modalOpen && traceable && form.type_consommable_id > 0,
-  });
 
   const createMutation = useMutation({
     mutationFn: (payload: RetourPayload) => retoursApi.create(payload),
@@ -153,6 +156,7 @@ export function RetoursPage() {
       ...EMPTY_FORM,
       type_consommable_id: typesQuery.data?.results[0]?.id ?? 0,
     });
+    setPiece(null);
     setErrors({});
     setGlobalError(null);
     setModalOpen(true);
@@ -161,6 +165,7 @@ export function RetoursPage() {
   const openDiagnose = (retour: RetourConsommable) => {
     setDiagnoseTarget(retour);
     setVerdict("");
+    setVerdictError(undefined);
     setCommentaire("");
     setCompteurFin("");
   };
@@ -179,7 +184,7 @@ export function RetoursPage() {
       return;
     }
     if (traceable) {
-      if (!form.consommable_id) {
+      if (!piece) {
         setErrors({ consommable_id: "Sélectionnez la pièce physique concernée." });
         return;
       }
@@ -187,30 +192,32 @@ export function RetoursPage() {
         setErrors({ quantite_retournee: "Un consommable traçable se retourne à l'unité." });
         return;
       }
+    } else if (isIt && !form.departement_id) {
+      setErrors({ departement_id: "Sélectionnez le département qui rend le consommable." });
+      return;
     }
 
     createMutation.mutate({
       type_consommable_id: form.type_consommable_id,
-      consommable_id: traceable ? form.consommable_id : null,
+      consommable_id: traceable ? piece?.id : null,
+      departement_id: isIt && !traceable ? form.departement_id : undefined,
       quantite_retournee: traceable ? 1 : form.quantite_retournee,
       motif_retour: form.motif_retour.trim(),
     });
   };
 
-  const rows = useMemo(() => {
-    const results = query.data?.results ?? [];
-    if (filter === "pending") return results.filter((retour) => !retour.est_traite);
-    if (filter === "treated") return results.filter((retour) => retour.est_traite);
-    return results;
-  }, [query.data?.results, filter]);
-
-  const pendingCount =
-    query.data?.results.filter((retour) => !retour.est_traite).length ?? 0;
+  const pendingCount = enAttenteQuery.data?.count ?? 0;
 
   const typeOptions =
     typesQuery.data?.results.map((type) => ({
       value: type.id,
       label: `${type.designation} · ${type.reference}`,
+    })) ?? [];
+
+  const departementOptions =
+    departementsQuery.data?.results.map((departement) => ({
+      value: departement.id,
+      label: `${departement.nom_departement} (${departement.code_departement})`,
     })) ?? [];
 
   const columns: Column<RetourConsommable>[] = [
@@ -324,7 +331,10 @@ export function RetoursPage() {
                 { value: "all", label: "Tous" },
               ]}
               value={filter}
-              onChange={setFilter}
+              onChange={(value) => {
+                setFilter(value);
+                setPage(1);
+              }}
             />
             <DateRangeFilter
               value={periode}
@@ -337,37 +347,19 @@ export function RetoursPage() {
           <span className="badge badge--primary">{query.data?.count ?? 0} dossier(s)</span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle={
-              filter === "pending" ? "Aucun retour en attente" : "Aucun retour"
-            }
-            emptyText={
-              filter === "pending"
-                ? "Tous les retours visibles ont été diagnostiqués."
-                : "Les retours déclarés par les départements apparaîtront ici."
-            }
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle={
+            filter === "pending" ? "Aucun retour en attente" : "Aucun retour"
+          }
+          emptyText={
+            filter === "pending"
+              ? "Tous les retours visibles ont été diagnostiqués."
+              : "Les retours déclarés par les départements apparaîtront ici."
+          }
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -392,11 +384,7 @@ export function RetoursPage() {
         }
       >
         <form id="retour-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="stack">
             <Field
               label="Type de consommable"
@@ -410,10 +398,10 @@ export function RetoursPage() {
                 onChange={(event) => {
                   const value = Number(event.target.value);
                   const type = typesQuery.data?.results.find((item) => item.id === value);
+                  setPiece(null);
                   setForm((current) => ({
                     ...current,
                     type_consommable_id: value,
-                    consommable_id: null,
                     quantite_retournee: type?.est_tracable_unitairement ? 1 : current.quantite_retournee,
                   }));
                 }}
@@ -431,57 +419,68 @@ export function RetoursPage() {
                 error={errors.consommable_id}
                 hint="Sélectionnez l'unité concernée par le retour."
               >
-                <Select
+                <SearchSelect
                   id="consommable_id"
-                  value={form.consommable_id ?? ""}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      consommable_id: event.target.value
-                        ? Number(event.target.value)
-                        : null,
-                    }))
+                  selected={piece}
+                  onSelect={setPiece}
+                  getLabel={(item) =>
+                    `${item.code_barre_lot || `Pièce #${item.id}`} · ${item.statut_display}`
                   }
-                >
-                  <option value="">Sélectionner une pièce…</option>
-                  <SelectOptions
-                    options={
-                      consommablesQuery.data?.results
-                        .filter(
-                          (consommable) =>
-                            consommable.statut === "DOTE" ||
-                            consommable.statut === "INSTALLE",
-                        )
-                        .map((consommable) => ({
-                          value: consommable.id,
-                          label: `${consommable.code_barre_lot || `Pièce #${consommable.id}`} · ${
-                            consommable.statut_display
-                          }`,
-                        })) ?? []
-                    }
-                  />
-                </Select>
-              </Field>
-            ) : (
-              <Field
-                label="Quantité retournée"
-                htmlFor="quantite"
-                required
-                error={errors.quantite_retournee}
-              >
-                <Input
-                  id="quantite"
-                  type="number"
-                  min={1}
-                  value={form.quantite_retournee}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      quantite_retournee: Math.max(1, Number(event.target.value) || 1),
-                    }))
-                  }
+                  queryKey={queryKeys.consommables}
+                  list={consommablesApi.list}
+                  params={{
+                    type_consommable_id: form.type_consommable_id,
+                    statut: "DOTE,INSTALLE",
+                  }}
+                  placeholder="Code-barres ou numéro de pièce…"
+                  emptyText="Aucune pièce de ce type n'est dotée ou installée."
                 />
               </Field>
+            ) : (
+              <>
+                {isIt && (
+                  <Field
+                    label="Département"
+                    htmlFor="departement_id"
+                    required
+                    error={errors.departement_id}
+                    hint="Département qui rend le consommable."
+                  >
+                    <Select
+                      id="departement_id"
+                      value={form.departement_id ?? ""}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          departement_id: Number(event.target.value) || null,
+                        }))
+                      }
+                    >
+                      <option value="">Sélectionner un département…</option>
+                      <SelectOptions options={departementOptions} />
+                    </Select>
+                  </Field>
+                )}
+                <Field
+                  label="Quantité retournée"
+                  htmlFor="quantite"
+                  required
+                  error={errors.quantite_retournee}
+                >
+                  <Input
+                    id="quantite"
+                    type="number"
+                    min={1}
+                    value={form.quantite_retournee}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        quantite_retournee: Math.max(1, Number(event.target.value) || 1),
+                      }))
+                    }
+                  />
+                </Field>
+              </>
             )}
 
             <Field label="Motif du retour" htmlFor="motif" required error={errors.motif_retour}>
@@ -513,7 +512,14 @@ export function RetoursPage() {
               Annuler
             </Button>
             <Button
-              onClick={() => diagnoseMutation.mutate()}
+              onClick={() => {
+                if (!verdict && !verdictCalculable) {
+                  setVerdictError("Choisissez le verdict.");
+                  return;
+                }
+                setVerdictError(undefined);
+                diagnoseMutation.mutate();
+              }}
               loading={diagnoseMutation.isPending}
             >
               Clôturer le dossier
@@ -580,14 +586,26 @@ export function RetoursPage() {
                 </div>
               )}
 
-              <Field label="Verdict technique" htmlFor="verdict">
+              <Field
+                label="Verdict technique"
+                htmlFor="verdict"
+                required={!verdictCalculable}
+                error={verdictError}
+                hint={
+                  verdictCalculable
+                    ? undefined
+                    : "Aucun compteur à comparer : le verdict est à choisir. « Erreur de dotation » remet l'article en stock."
+                }
+              >
                 <Select
                   id="verdict"
                   value={verdict}
                   onChange={(event) => setVerdict(event.target.value as VerdictDiagnostic | "")}
                 >
                   <option value="">
-                    Calcul automatique (comparaison compteur / rendement)
+                    {verdictCalculable
+                      ? "Calcul automatique (comparaison compteur / rendement)"
+                      : "Sélectionner un verdict…"}
                   </option>
                   <SelectOptions options={VERDICT_OPTIONS} />
                 </Select>

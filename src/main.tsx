@@ -24,6 +24,16 @@ const queryClient = new QueryClient({
   },
 });
 
+// Après une mise en ligne, les anciens fichiers de page n'existent plus sur le
+// serveur : on recharge une fois l'application pour obtenir les nouveaux.
+window.addEventListener("vite:preloadError", (event) => {
+  const dernierEssai = Number(sessionStorage.getItem("rechargement") ?? 0);
+  if (Date.now() - dernierEssai < 10_000) return;
+  sessionStorage.setItem("rechargement", String(Date.now()));
+  event.preventDefault();
+  window.location.reload();
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

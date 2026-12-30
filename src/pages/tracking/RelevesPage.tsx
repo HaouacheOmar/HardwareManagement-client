@@ -6,22 +6,24 @@ import { investissementsApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
 import type {
+  Investissement,
   LectureSNMP,
   ReleveCompteur,
   RelevePayload,
 } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
-import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
+import { Field, Input } from "@/components/ui/Field";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
-import { ErrorState } from "@/components/feedback/ErrorState";
 import { SnmpMismatchWarning } from "@/components/snmp/SnmpMismatchWarning";
 import { canManageDepartmentAssets } from "@/lib/constants";
 import {
@@ -51,6 +53,7 @@ export function RelevesPage() {
   const [detailTarget, setDetailTarget] = useState<ReleveCompteur | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<RelevePayload>(EMPTY_FORM);
+  const [equipement, setEquipement] = useState<Investissement | null>(null);
   const [lecture, setLecture] = useState<LectureSNMP | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
@@ -67,12 +70,6 @@ export function RelevesPage() {
         date_debut: periode.from || undefined,
         date_fin: periode.to || undefined,
       }),
-  });
-
-  const investissementsQuery = useQuery({
-    queryKey: queryKeys.investissements({ picker: true, releve: true }),
-    queryFn: () => investissementsApi.list({ page_size: 100 }),
-    enabled: modalOpen,
   });
 
   const derniereLectureQuery = useQuery({
@@ -136,6 +133,8 @@ export function RelevesPage() {
       toast.success("Relevé enregistré", "L'historique du compteur a été actualisé.");
       setModalOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["tracking"] });
+      // Le relevé change aussi le compteur affiché sur la fiche équipement.
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
     },
     onError: (error) => {
       setErrors(getFieldErrors(error));
@@ -145,6 +144,7 @@ export function RelevesPage() {
 
   const openCreate = () => {
     setForm(EMPTY_FORM);
+    setEquipement(null);
     setLecture(null);
     setErrors({});
     setGlobalError(null);
@@ -178,18 +178,23 @@ export function RelevesPage() {
     });
   };
 
-  const investissementOptions =
-    investissementsQuery.data?.results.map((investissement) => ({
-      value: investissement.id,
-      label: `${investissement.code_inventaire} · ${investissement.type_investissement.designation}`,
-    })) ?? [];
+  const handleSelect = (choisi: Investissement) => {
+    setEquipement(choisi);
+    setLecture(null);
+    setForm((current) => ({
+      ...current,
+      investissement_id: choisi.id,
+      lecture_snmp_id: null,
+    }));
+  };
 
-  const selectedInvestissement = investissementsQuery.data?.results.find(
-    (investissement) => investissement.id === form.investissement_id,
-  );
-  const snmpDisponible = Boolean(
-    selectedInvestissement?.snmp_actif && selectedInvestissement?.adresse_ip,
-  );
+  // Après une correction de la fiche ou de l'IP, l'ancienne lecture est périmée.
+  const handleEquipementCorrige = (updated: Investissement) => {
+    setEquipement(updated);
+    setLecture(null);
+  };
+
+  const snmpDisponible = Boolean(equipement?.snmp_actif && equipement?.adresse_ip);
 
   const columns: Column<ReleveCompteur>[] = [
     {
@@ -303,31 +308,13 @@ export function RelevesPage() {
           <span className="badge badge--primary">{query.data?.count ?? 0} relevé(s)</span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={query.data?.results ?? []}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucun relevé"
-            emptyText="Enregistrez un premier relevé pour suivre la consommation des équipements."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucun relevé"
+          emptyText="Enregistrez un premier relevé pour suivre la consommation des équipements."
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -352,11 +339,7 @@ export function RelevesPage() {
         }
       >
         <form id="releve-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="stack">
             <Field
               label="Équipement"
@@ -364,22 +347,18 @@ export function RelevesPage() {
               required
               error={errors.investissement_id}
             >
-              <Select
+              <SearchSelect
                 id="investissement"
-                value={form.investissement_id || ""}
-                onChange={(event) => {
-                  const investissementId = Number(event.target.value);
-                  setLecture(null);
-                  setForm((current) => ({
-                    ...current,
-                    investissement_id: investissementId,
-                    lecture_snmp_id: null,
-                  }));
-                }}
-              >
-                <option value="">Sélectionner un équipement…</option>
-                <SelectOptions options={investissementOptions} />
-              </Select>
+                selected={equipement}
+                onSelect={handleSelect}
+                getLabel={(item) =>
+                  `${item.code_inventaire} · ${item.type_investissement.designation}`
+                }
+                queryKey={queryKeys.investissements}
+                list={investissementsApi.list}
+                placeholder="Code inventaire, numéro de série, modèle…"
+                emptyText="Aucun équipement dans votre périmètre."
+              />
             </Field>
 
             {form.investissement_id > 0 && (
@@ -391,7 +370,7 @@ export function RelevesPage() {
                     </p>
                     <span className="help-text">
                       {snmpDisponible
-                        ? `Imprimante interrogée sur ${selectedInvestissement?.adresse_ip}.`
+                        ? `Imprimante interrogée sur ${equipement?.adresse_ip}.`
                         : "Supervision SNMP non configurée pour cet équipement : saisissez le compteur manuellement."}
                     </span>
                   </div>
@@ -423,14 +402,14 @@ export function RelevesPage() {
                       equipementId={lecture.investissement.id}
                       codeInventaire={
                         lecture.investissement.code_inventaire ||
-                        selectedInvestissement?.code_inventaire
+                        equipement?.code_inventaire
                       }
                       numeroSerieLu={lecture.numero_serie_lu}
                       numeroSerieAttendu={lecture.numero_serie_attendu}
-                      adresseIp={selectedInvestissement?.adresse_ip}
+                      adresseIp={equipement?.adresse_ip}
                       message={lecture.message}
-                      onCorrected={() => setLecture(null)}
-                      onIpChanged={() => setLecture(null)}
+                      onCorrected={handleEquipementCorrige}
+                      onIpChanged={handleEquipementCorrige}
                     />
                   )}
                 {lecture &&

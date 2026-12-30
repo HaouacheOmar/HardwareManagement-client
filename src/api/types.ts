@@ -206,6 +206,16 @@ export interface Investissement {
   updated_at: string;
 }
 
+/** Changement de statut d'un équipement. */
+export interface HistoriqueStatut {
+  id: number;
+  ancien_statut_display: string;
+  nouveau_statut_display: string;
+  employe: EmployeSummary | null;
+  observation: string;
+  date_changement: string;
+}
+
 export interface InvestissementSummary {
   id: number;
   code_inventaire: string;
@@ -408,11 +418,13 @@ export interface TypeConsommablePayload {
 
 export interface InvestissementPayload {
   type_investissement_id: number;
-  departement_actuel_id: number | null;
+  /** À la création seulement. */
+  departement_actuel_id?: number | null;
   code_inventaire: string;
   numero_serie: string | null;
   date_acquisition: string;
-  compteur_actuel: number | null;
+  /** Absent : le compteur n'est pas modifié. */
+  compteur_actuel?: number | null;
 }
 
 export interface ConsommablePayload {
@@ -546,6 +558,8 @@ export interface RelevePayload {
 
 export interface RetourPayload {
   type_consommable_id: number;
+  /** Département qui rend un consommable non traçable (service IT seulement). */
+  departement_id?: number | null;
   consommable_id?: number | null;
   quantite_retournee: number;
   motif_retour: string;

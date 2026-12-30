@@ -177,11 +177,6 @@
 }
 
 /* ---------- Alertes du tableau de bord ---------- */
-:root[data-theme="dark"] .alert-item--warning {
-  border-color: rgba(251, 191, 36, 0.35);
-  background: rgba(251, 191, 36, 0.08);
-}
-
 /* ---------- Alerte d'incohérence SNMP ---------- */
 :root[data-theme="dark"] .snmp-mismatch {
   border-color: rgba(251, 191, 36, 0.35);

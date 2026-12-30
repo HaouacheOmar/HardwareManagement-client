@@ -23,7 +23,7 @@ import { SnmpMismatchWarning } from "@/components/snmp/SnmpMismatchWarning";
 
 type NotificationKind = "STOCK" | "AFFECTATION" | "DOTATION" | "SNMP";
 
-export interface NotificationItem {
+interface NotificationItem {
   id: string;
   kind: NotificationKind;
   label: string;
@@ -32,6 +32,16 @@ export interface NotificationItem {
   to?: string;
   snmp?: NotificationAlerte;
 }
+
+/** Le serveur ne renvoie que les types dont le stock est sous le seuil. */
+const STOCK_ALERT_PARAMS = { en_alerte: true, page_size: 100 };
+
+const ICONS = {
+  SNMP: AlertTriangle,
+  STOCK: AlertTriangle,
+  AFFECTATION: ArrowRightLeft,
+  DOTATION: PackageCheck,
+};
 
 const STORAGE_PREFIX = "hm_read_stock_alerts_";
 
@@ -52,7 +62,7 @@ function saveReadIds(userId: number, ids: string[]) {
   try {
     window.localStorage.setItem(`${STORAGE_PREFIX}${userId}`, JSON.stringify(ids));
   } catch {
-    // Ignore storage quota or private mode errors.
+    // Stockage plein ou refusé : les alertes resteront simplement « non lues ».
   }
 }
 
@@ -130,15 +140,15 @@ export function NotificationsBell() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const typesInvQuery = useQuery({
-    queryKey: queryKeys.typesInvestissement({ page_size: 100 }),
-    queryFn: () => typesInvestissementApi.list({ page_size: 100 }),
+    queryKey: queryKeys.typesInvestissement(STOCK_ALERT_PARAMS),
+    queryFn: () => typesInvestissementApi.list(STOCK_ALERT_PARAMS),
     enabled: isIt,
     staleTime: 120_000,
   });
 
   const typesConsQuery = useQuery({
-    queryKey: queryKeys.typesConsommable({ page_size: 100 }),
-    queryFn: () => typesConsommableApi.list({ page_size: 100 }),
+    queryKey: queryKeys.typesConsommable(STOCK_ALERT_PARAMS),
+    queryFn: () => typesConsommableApi.list(STOCK_ALERT_PARAMS),
     enabled: isIt,
     staleTime: 120_000,
   });
@@ -183,17 +193,13 @@ export function NotificationsBell() {
 
   const markReadMutation = useMutation({
     mutationFn: (id: number) => notificationsApi.markRead(id),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
-    onError: () =>
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
   });
 
   const markAllReadMutation = useMutation({
     mutationFn: () => notificationsApi.markAllRead(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
-    onError: () =>
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
   });
 
@@ -249,18 +255,14 @@ export function NotificationsBell() {
     () =>
       isIt
         ? [
-            ...(typesInvQuery.data?.results
-              .filter((type) => type.est_en_alerte)
-              .map((type) => ({
+            ...(typesInvQuery.data?.results.map((type) => ({
                 id: `inv-${type.id}`,
                 kind: "STOCK" as const,
                 label: type.designation,
                 category: "Équipement",
                 detail: `${type.quantite_stock_actuelle} en stock · seuil ${type.seuil_alerte}`,
               })) ?? []),
-            ...(typesConsQuery.data?.results
-              .filter((type) => type.est_en_alerte)
-              .map((type) => ({
+            ...(typesConsQuery.data?.results.map((type) => ({
                 id: `cons-${type.id}`,
                 kind: "STOCK" as const,
                 label: type.designation,
@@ -444,14 +446,6 @@ export function NotificationsBell() {
               <div className="notif-list">
                 {items.map((item) => {
                   const isRead = isItemRead(item);
-                  const ItemIcon =
-                    item.kind === "SNMP"
-                      ? AlertTriangle
-                      : item.kind === "AFFECTATION"
-                        ? ArrowRightLeft
-                        : item.kind === "DOTATION"
-                          ? PackageCheck
-                          : AlertTriangle;
 
                   if (item.kind === "SNMP" && item.snmp) {
                     const alerte = item.snmp;
@@ -465,29 +459,7 @@ export function NotificationsBell() {
                         onClick={() => markAsRead(item)}
                       >
                         <div className="notif-item__head">
-                          <span className="notif-item__icon">
-                            <ItemIcon size={16} />
-                          </span>
-                          <span className="notif-item__body">
-                            <span className="notif-item__top">
-                              <span className="notif-item__title">
-                                {item.label}
-                              </span>
-                              <span className="notif-item__tag">
-                                {item.category}
-                              </span>
-                            </span>
-                            <span className="notif-item__meta">
-                              {item.detail}
-                            </span>
-                          </span>
-                          <span className="notif-item__status" aria-hidden="true">
-                            {isRead ? (
-                              <Check size={14} className="notif-item__check" />
-                            ) : (
-                              <span className="notif-item__dot" />
-                            )}
-                          </span>
+                          <NotificationContent item={item} isRead={isRead} />
                         </div>
                         <div onClick={(event) => event.stopPropagation()}>
                           <SnmpMismatchWarning
@@ -518,27 +490,7 @@ export function NotificationsBell() {
                       )}
                       onClick={() => handleItemClick(item)}
                     >
-                      <span className="notif-item__icon">
-                        <ItemIcon size={16} />
-                      </span>
-                      <span className="notif-item__body">
-                        <span className="notif-item__top">
-                          <span className="notif-item__title">
-                            {item.label}
-                          </span>
-                          <span className="notif-item__tag">
-                            {item.category}
-                          </span>
-                        </span>
-                        <span className="notif-item__meta">{item.detail}</span>
-                      </span>
-                      <span className="notif-item__status" aria-hidden="true">
-                        {isRead ? (
-                          <Check size={14} className="notif-item__check" />
-                        ) : (
-                          <span className="notif-item__dot" />
-                        )}
-                      </span>
+                      <NotificationContent item={item} isRead={isRead} />
                     </button>
                   );
                 })}
@@ -548,5 +500,38 @@ export function NotificationsBell() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Icône, texte et état lu / non lu d'une ligne. */
+function NotificationContent({
+  item,
+  isRead,
+}: {
+  item: NotificationItem;
+  isRead: boolean;
+}) {
+  const Icon = ICONS[item.kind];
+
+  return (
+    <>
+      <span className="notif-item__icon">
+        <Icon size={16} />
+      </span>
+      <span className="notif-item__body">
+        <span className="notif-item__top">
+          <span className="notif-item__title">{item.label}</span>
+          <span className="notif-item__tag">{item.category}</span>
+        </span>
+        <span className="notif-item__meta">{item.detail}</span>
+      </span>
+      <span className="notif-item__status" aria-hidden="true">
+        {isRead ? (
+          <Check size={14} className="notif-item__check" />
+        ) : (
+          <span className="notif-item__dot" />
+        )}
+      </span>
+    </>
   );
 }

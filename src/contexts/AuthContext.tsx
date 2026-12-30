@@ -15,10 +15,8 @@ import type { EmployeProfile, LoginPayload } from "@/api/types";
 interface AuthContextValue {
   user: EmployeProfile | null;
   isLoading: boolean;
-  isAuthenticated: boolean;
   login: (payload: LoginPayload) => Promise<EmployeProfile>;
   logout: () => Promise<void>;
-  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -68,10 +66,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
-  const refreshUser = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.auth });
-  }, [queryClient]);
-
   useEffect(() => {
     const handleExpired = () => {
       queryClient.setQueryData(queryKeys.auth, null);
@@ -86,12 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       isLoading: meQuery.isPending,
-      isAuthenticated: user !== null,
       login,
       logout,
-      refreshUser,
     }),
-    [user, meQuery.isPending, login, logout, refreshUser],
+    [user, meQuery.isPending, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

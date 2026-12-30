@@ -1,6 +1,6 @@
 import { cn } from "@/lib/format";
 
-export interface TabOption {
+interface TabOption {
   value: string;
   label: string;
 }

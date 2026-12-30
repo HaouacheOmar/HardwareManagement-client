@@ -10,15 +10,13 @@ export interface Column<T> {
   align?: "left" | "right";
 }
 
-export interface DataTableProps<T> {
+interface DataTableProps<T> {
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string | number;
   isLoading?: boolean;
   emptyTitle?: string;
   emptyText?: string;
-  emptyAction?: ReactNode;
-  onRowClick?: (row: T) => void;
   footer?: ReactNode;
 }
 
@@ -29,8 +27,6 @@ export function DataTable<T>({
   isLoading = false,
   emptyTitle,
   emptyText,
-  emptyAction,
-  onRowClick,
   footer,
 }: DataTableProps<T>) {
   return (
@@ -59,20 +55,12 @@ export function DataTable<T>({
           ) : rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="table__empty">
-                <EmptyState
-                  title={emptyTitle}
-                  text={emptyText}
-                  action={emptyAction}
-                />
+                <EmptyState title={emptyTitle} text={emptyText} />
               </td>
             </tr>
           ) : (
             rows.map((row) => (
-              <tr
-                key={rowKey(row)}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                style={onRowClick ? { cursor: "pointer" } : undefined}
-              >
+              <tr key={rowKey(row)}>
                 {columns.map((column) => (
                   <td
                     key={column.key}

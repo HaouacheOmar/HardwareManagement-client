@@ -8,10 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, CheckCircle2, Info, X, TriangleAlert } from "lucide-react";
+import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import { cn } from "@/lib/format";
 
-type ToastTone = "success" | "error" | "warning" | "info";
+type ToastTone = "success" | "error";
 
 interface Toast {
   id: number;
@@ -23,8 +23,6 @@ interface Toast {
 interface ToastContextValue {
   success: (title: string, message?: string) => void;
   error: (title: string, message?: string) => void;
-  warning: (title: string, message?: string) => void;
-  info: (title: string, message?: string) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -32,8 +30,6 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 const ICONS = {
   success: CheckCircle2,
   error: AlertCircle,
-  warning: TriangleAlert,
-  info: Info,
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -58,8 +54,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     () => ({
       success: (title, message) => push("success", title, message),
       error: (title, message) => push("error", title, message),
-      warning: (title, message) => push("warning", title, message),
-      info: (title, message) => push("info", title, message),
     }),
     [push],
   );
@@ -85,11 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     color:
                       toast.tone === "success"
                         ? "var(--success)"
-                        : toast.tone === "error"
-                          ? "var(--danger)"
-                          : toast.tone === "warning"
-                            ? "var(--warning)"
-                            : "var(--primary)",
+                        : "var(--danger)",
                   }}
                 />
                 <div className="toast__content">

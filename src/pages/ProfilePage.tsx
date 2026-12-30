@@ -12,6 +12,7 @@ import { authApi } from "@/api/organization";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FormError } from "@/components/ui/FormError";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -21,6 +22,7 @@ import { Field, Input } from "@/components/ui/Field";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { getRoleLabelForUser, getRoleTone } from "@/lib/constants";
 import { formatDate, getInitials } from "@/lib/format";
+import { ProfileForm } from "./ProfileForm";
 
 interface PasswordForm {
   ancien: string;
@@ -84,7 +86,7 @@ export function ProfilePage() {
       <PageHeader
         eyebrow="Compte"
         title="Mon profil"
-        subtitle="Consultez vos informations et mettez à jour votre mot de passe."
+        subtitle="Mettez à jour vos informations et votre mot de passe."
       />
 
       <div className="profile-grid">
@@ -133,13 +135,21 @@ export function ProfilePage() {
         <div className="stack">
           <Card>
             <CardHeader
+              title="Mes informations"
+              subtitle="Votre nom apparaît sur les bons et dans l'historique"
+            />
+            <CardBody>
+              <ProfileForm user={user} />
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader
               title="Détails du compte"
-              subtitle="Données issues de l'annuaire des employés"
+              subtitle="Gérés par l'administrateur IT"
             />
             <CardBody>
               <DetailGrid>
-                <DetailItem label="Nom" value={user.nom} />
-                <DetailItem label="Prénom" value={user.prenom} />
                 <DetailItem label="Rôle" value={getRoleLabelForUser(user)} />
                 <DetailItem label="Département" value={user.departement.nom_departement} />
                 <DetailItem label="Code" value={user.departement.code_departement} />
@@ -159,11 +169,7 @@ export function ProfilePage() {
             />
             <CardBody>
               <form onSubmit={handleSubmit}>
-                {globalError && (
-                  <div className="error-state form-error-banner" role="alert">
-                    <span>{globalError}</span>
-                  </div>
-                )}
+                <FormError message={globalError} />
                 <div className="stack">
                   <Field
                     label="Mot de passe actuel"

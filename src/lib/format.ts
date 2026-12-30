@@ -39,11 +39,6 @@ export function formatNumber(value: number | null | undefined): string {
   return numberFormatter.format(value);
 }
 
-export function formatDateInput(value: string | null | undefined): string {
-  if (!value) return "";
-  return value.slice(0, 10);
-}
-
 export function getInitials(
   prenom?: string | null,
   nom?: string | null,
@@ -53,18 +48,18 @@ export function getInitials(
   return `${first}${last}`.toUpperCase() || "?";
 }
 
+/** Date locale au format AAAA-MM-JJ (sans passer par l'heure UTC). */
+function toIsoDate(date: Date): string {
+  const mois = String(date.getMonth() + 1).padStart(2, "0");
+  const jour = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mois}-${jour}`;
+}
+
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return toIsoDate(new Date());
 }
 
 export function firstDayOfMonthIso(): string {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), 1)
-    .toISOString()
-    .slice(0, 10);
-}
-
-export function truncate(value: string, max = 48): string {
-  if (value.length <= max) return value;
-  return `${value.slice(0, max - 1)}…`;
+  return toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1));
 }

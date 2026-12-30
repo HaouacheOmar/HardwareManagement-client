@@ -11,6 +11,7 @@ import type {
 } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FormError } from "@/components/ui/FormError";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -370,11 +371,7 @@ export function RolesPage() {
         }
       >
         <form id="role-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="stack">
             <div className="form-grid">
               <Field

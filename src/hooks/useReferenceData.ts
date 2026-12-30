@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { departementsApi, employesApi } from "@/api/organization";
+import { departementsApi } from "@/api/organization";
 import { typesConsommableApi, typesInvestissementApi } from "@/api/catalog";
 import { queryKeys } from "@/api/queryKeys";
 
@@ -26,15 +26,5 @@ export function useTypesConsommableLookup() {
     queryKey: queryKeys.typesConsommable(LOOKUP_PARAMS),
     queryFn: () => typesConsommableApi.list(LOOKUP_PARAMS),
     staleTime: 120_000,
-  });
-}
-
-export function useEmployesLookup(enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.employes(LOOKUP_PARAMS),
-    queryFn: () => employesApi.list(LOOKUP_PARAMS),
-    staleTime: 120_000,
-    enabled,
-    retry: false,
   });
 }

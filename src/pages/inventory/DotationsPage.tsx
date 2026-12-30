@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Eye, PackageCheck, Plus, Trash2 } from "lucide-react";
+import { PackageCheck, Plus, Trash2 } from "lucide-react";
 import { dotationsApi } from "@/api/inventory";
 import { consommablesApi } from "@/api/catalog";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
@@ -8,24 +8,28 @@ import { queryKeys } from "@/api/queryKeys";
 import type { Dotation, DotationPayload } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
-import {
-  useDepartementsLookup,
-  useTypesConsommableLookup,
-} from "@/hooks/useReferenceData";
+import { useTypesConsommableLookup } from "@/hooks/useReferenceData";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
-import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
-import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
+import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
 import { CheckboxList } from "@/components/ui/CheckboxList";
-import { ErrorState } from "@/components/feedback/ErrorState";
-import { canManageStock, isItDepartment } from "@/lib/constants";
-import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { canManageStock } from "@/lib/constants";
+import { formatNumber } from "@/lib/format";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import {
+  BonDetailModal,
+  BonHeaderFields,
+  BonToolbar,
+  bonColumns,
+  useBonFilters,
+  useBonPdf,
+} from "./BonParts";
+import { useBonForm } from "./useBonForm";
 
 interface DotationLineState {
   key: number;
@@ -50,46 +54,20 @@ export function DotationsPage() {
   const toast = useToast();
   const canWrite = canManageStock(user);
 
-  const [page, setPage] = useState(1);
-  const [periode, setPeriode] = useState<DateRangeValue>({ from: "", to: "" });
-  const [departementId, setDepartementId] = useState("");
+  const filters = useBonFilters();
   const [detailTarget, setDetailTarget] = useState<Dotation | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [deptSourceId, setDeptSourceId] = useState(0);
-  const [deptDestinataireId, setDeptDestinataireId] = useState(0);
-  const [transmetteur, setTransmetteur] = useState("");
-  const [observation, setObservation] = useState("");
+  const form = useBonForm();
   const [lines, setLines] = useState<DotationLineState[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState<string | null>(null);
 
-  const departementsQuery = useDepartementsLookup();
   const typesQuery = useTypesConsommableLookup();
-  const serviceIt = useMemo(
-    () => departementsQuery.data?.results.find((d) => d.est_service_it),
-    [departementsQuery.data],
-  );
-  const emetteurLabel = serviceIt
-    ? `${serviceIt.nom_departement} (${serviceIt.code_departement})`
-    : user?.departement
-      ? `${user.departement.nom_departement} (${user.departement.code_departement})`
-      : "Service informatique";
 
   const query = useQuery({
-    queryKey: queryKeys.dotations({
-      page,
-      date_debut: periode.from || undefined,
-      date_fin: periode.to || undefined,
-      departement_id: departementId || undefined,
-    }),
-    queryFn: () =>
-      dotationsApi.list({
-        page,
-        date_debut: periode.from || undefined,
-        date_fin: periode.to || undefined,
-        departement_id: departementId || undefined,
-      }),
+    queryKey: queryKeys.dotations(filters.params),
+    queryFn: () => dotationsApi.list(filters.params),
   });
 
   const mutation = useMutation({
@@ -109,15 +87,7 @@ export function DotationsPage() {
     },
   });
 
-  const bonMutation = useMutation({
-    mutationFn: (id: number) => dotationsApi.generateBonPdf(id),
-    onSuccess: () =>
-      toast.success(
-        "Bon téléchargé",
-        "Le bon de dotation a été enregistré sur votre poste.",
-      ),
-    onError: (error) => toast.error("Génération impossible", getErrorMessage(error)),
-  });
+  const bonMutation = useBonPdf(dotationsApi.generateBonPdf, "bon de dotation");
 
   const typeOptions =
     typesQuery.data?.results.map((type) => ({
@@ -126,17 +96,7 @@ export function DotationsPage() {
     })) ?? [];
 
   const openCreate = () => {
-    const defaultSource =
-      serviceIt?.id ?? (isItDepartment(user) ? user?.departement.id ?? 0 : 0);
-    const firstDest =
-      departementsQuery.data?.results.find(
-        (departement) =>
-          !departement.est_service_it && departement.id !== defaultSource,
-      )?.id ?? 0;
-    setDeptSourceId(defaultSource);
-    setDeptDestinataireId(firstDest);
-    setTransmetteur(user?.nom_complet ?? "");
-    setObservation("");
+    form.reset();
     setLines([newLine(typesQuery.data?.results[0]?.id ?? 0)]);
     setErrors({});
     setGlobalError(null);
@@ -152,18 +112,9 @@ export function DotationsPage() {
     setErrors({});
     setGlobalError(null);
 
-    if (!deptSourceId) {
-      setErrors({ dept_source_id: "Sélectionnez le département émetteur." });
-      return;
-    }
-    if (!deptDestinataireId || deptDestinataireId === deptSourceId) {
-      setErrors({
-        dept_destinataire_id: "Sélectionnez un destinataire différent de l'émetteur.",
-      });
-      return;
-    }
-    if (!transmetteur.trim()) {
-      setErrors({ employe_transmetteur: "Saisissez le nom du transmetteur." });
+    const enTeteErrors = form.valider();
+    if (Object.keys(enTeteErrors).length > 0) {
+      setErrors(enTeteErrors);
       return;
     }
     if (lines.length === 0) {
@@ -180,10 +131,7 @@ export function DotationsPage() {
     }
 
     mutation.mutate({
-      dept_source_id: deptSourceId,
-      dept_destinataire_id: deptDestinataireId,
-      employe_transmetteur: transmetteur.trim(),
-      observation: observation.trim() || null,
+      ...form.toPayload(),
       lignes: lines.map((line) => ({
         type_consommable_id: line.typeId,
         quantite_dotee: line.quantite,
@@ -192,37 +140,10 @@ export function DotationsPage() {
     });
   };
 
-  const departementOptions =
-    departementsQuery.data?.results
-      .filter((departement) => !departement.est_service_it)
-      .map((departement) => ({
-        value: departement.id,
-        label: `${departement.nom_departement} (${departement.code_departement})`,
-      })) ?? [];
-
-  const columns: Column<Dotation>[] = [
-    {
-      key: "date",
-      header: "Date",
-      render: (row) => (
-        <div>
-          <p className="table__cell--strong">{formatDate(row.date_dotation)}</p>
-          <span className="table__sub">Bon #{row.id}</span>
-        </div>
-      ),
-    },
-    {
-      key: "trajet",
-      header: "Mouvement",
-      render: (row) => (
-        <div className="inline" style={{ flexWrap: "nowrap" }}>
-          <Badge>{row.dept_source.code_departement}</Badge>
-          <PackageCheck size={14} color="var(--text-muted)" />
-          <Badge tone="violet">{row.dept_destinataire.code_departement}</Badge>
-        </div>
-      ),
-    },
-    {
+  const columns = bonColumns<Dotation>({
+    icon: <PackageCheck size={14} color="var(--text-muted)" />,
+    tone: "violet",
+    lignes: {
       key: "lignes",
       header: "Lignes",
       align: "right",
@@ -230,50 +151,17 @@ export function DotationsPage() {
         <div>
           <p className="mono">{row.lignes.length}</p>
           <span className="table__sub">
-            {formatNumber(row.lignes.reduce((total, ligne) => total + ligne.quantite_dotee, 0))} unité(s)
+            {formatNumber(
+              row.lignes.reduce((total, ligne) => total + ligne.quantite_dotee, 0),
+            )}{" "}
+            unité(s)
           </span>
         </div>
       ),
     },
-    {
-      key: "transmetteur",
-      header: "Transmetteur",
-      render: (row) => (
-        <div>
-          <p>{row.employe_transmetteur}</p>
-          <span className="table__sub">Opérateur : {row.employe_operateur.nom_complet}</span>
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      className: "table__cell--actions",
-      render: (row) => (
-        <div className="table-actions">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setDetailTarget(row)}
-            title="Consulter"
-            aria-label="Consulter le bon"
-          >
-            <Eye size={16} />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => bonMutation.mutate(row.id)}
-            title="Générer le bon PDF"
-            aria-label="Générer le bon PDF"
-          >
-            <Download size={16} />
-          </button>
-        </div>
-      ),
-    },
-  ];
+    onView: setDetailTarget,
+    onPdf: bonMutation.mutate,
+  });
 
   return (
     <>
@@ -291,61 +179,20 @@ export function DotationsPage() {
       />
 
       <Card>
-        <div className="toolbar">
-          <div className="toolbar__filters">
-            <span className="help-text">
-              Les unités traçables doivent être sélectionnées individuellement.
-            </span>
-            {isItDepartment(user) && (
-              <Select
-                value={departementId}
-                onChange={(event) => {
-                  setDepartementId(event.target.value);
-                  setPage(1);
-                }}
-                aria-label="Filtrer par département bénéficiaire"
-                style={{ width: 235 }}
-              >
-                <option value="">Tous les départements</option>
-                <SelectOptions options={departementOptions} />
-              </Select>
-            )}
-            <DateRangeFilter
-              value={periode}
-              onChange={(value) => {
-                setPeriode(value);
-                setPage(1);
-              }}
-            />
-          </div>
-          <span className="badge badge--primary">{query.data?.count ?? 0} bon(s)</span>
-        </div>
+        <BonToolbar
+          filters={filters}
+          departementOptions={form.departementOptions}
+          help="Les unités traçables doivent être sélectionnées individuellement."
+          count={query.data?.count ?? 0}
+        />
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={query.data?.results ?? []}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucune dotation"
-            emptyText="Les remises de consommables aux départements apparaîtront ici."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucune dotation"
+          emptyText="Les remises de consommables aux départements apparaîtront ici."
+          onPageChange={filters.setPage}
+        />
       </Card>
 
       <Modal
@@ -371,60 +218,9 @@ export function DotationsPage() {
         }
       >
         <form id="dotation-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
 
-          <div className="form-grid">
-            <Field
-              label="Département émetteur"
-              htmlFor="dept-source"
-              hint="Département émetteur unique : le service informatique."
-            >
-              <Input id="dept-source" value={emetteurLabel} readOnly />
-            </Field>
-            <Field
-              label="Département destinataire"
-              htmlFor="dept-dest"
-              required
-              error={errors.dept_destinataire_id}
-            >
-              <Select
-                id="dept-dest"
-                value={deptDestinataireId || ""}
-                onChange={(event) => setDeptDestinataireId(Number(event.target.value))}
-              >
-                <option value="">Sélectionner…</option>
-                <SelectOptions
-                  options={departementOptions.filter((option) => option.value !== deptSourceId)}
-                />
-              </Select>
-            </Field>
-            <Field
-              label="Employé transmetteur"
-              htmlFor="transmetteur"
-              required
-              error={errors.employe_transmetteur}
-              className="field--full"
-            >
-              <Input
-                id="transmetteur"
-                value={transmetteur}
-                onChange={(event) => setTransmetteur(event.target.value)}
-                placeholder="Nom et prénom du transmetteur"
-                maxLength={255}
-              />
-            </Field>
-            <Field label="Observation" htmlFor="observation" className="field--full">
-              <Textarea
-                id="observation"
-                value={observation}
-                onChange={(event) => setObservation(event.target.value)}
-              />
-            </Field>
-          </div>
+          <BonHeaderFields form={form} errors={errors} />
 
           <div className="stack" style={{ marginTop: 18 }}>
             <div className="section-title">
@@ -455,69 +251,35 @@ export function DotationsPage() {
         </form>
       </Modal>
 
-      <Modal
-        open={detailTarget !== null}
-        onClose={() => setDetailTarget(null)}
+      <BonDetailModal
+        bon={detailTarget}
         title="Bon de dotation"
-        subtitle={detailTarget ? `Bon #${detailTarget.id}` : undefined}
-        size="lg"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setDetailTarget(null)}>
-              Fermer
-            </Button>
-            <Button
-              icon={<Download size={16} />}
-              loading={bonMutation.isPending}
-              onClick={() =>
-                detailTarget && bonMutation.mutate(detailTarget.id)
-              }
-            >
-              Générer le bon PDF
-            </Button>
-          </>
-        }
+        isDownloading={bonMutation.isPending}
+        onClose={() => setDetailTarget(null)}
+        onPdf={bonMutation.mutate}
       >
-        {detailTarget && (
-          <div className="stack">
-            <DetailGrid>
-              <DetailItem label="Émetteur" value={detailTarget.dept_source.nom_departement} />
-              <DetailItem
-                label="Destinataire"
-                value={detailTarget.dept_destinataire.nom_departement}
-              />
-              <DetailItem label="Transmetteur" value={detailTarget.employe_transmetteur} />
-              <DetailItem label="Opérateur" value={detailTarget.employe_operateur.nom_complet} />
-              <DetailItem label="Date" value={formatDateTime(detailTarget.date_dotation)} />
-              <DetailItem label="Observation" value={detailTarget.observation || "—"} />
-            </DetailGrid>
-            <div className="divider" />
-            <div className="stack" style={{ gap: 8 }}>
-              <p className="detail-item__label">Lignes ({detailTarget.lignes.length})</p>
-              {detailTarget.lignes.map((ligne) => (
-                <div className="summary-box" key={ligne.id}>
-                  <strong>{ligne.type_consommable.designation}</strong> ·{" "}
-                  {formatNumber(ligne.quantite_dotee)} unité(s)
-                  <span className="table__sub mono">{ligne.type_consommable.reference}</span>
-                </div>
-              ))}
-              {detailTarget.attributions.length > 0 && (
-                <>
-                  <p className="detail-item__label" style={{ marginTop: 8 }}>
-                    Unités traçables remises
-                  </p>
-                  {detailTarget.attributions.map((attribution) => (
-                    <div className="summary-box" key={attribution.id}>
-                      {attribution.consommable.code_barre_lot || `Pièce #${attribution.consommable.id}`} ·{" "}
-                      {attribution.consommable.type_consommable.designation}
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
+        <p className="detail-item__label">Lignes ({detailTarget?.lignes.length})</p>
+        {detailTarget?.lignes.map((ligne) => (
+          <div className="summary-box" key={ligne.id}>
+            <strong>{ligne.type_consommable.designation}</strong> ·{" "}
+            {formatNumber(ligne.quantite_dotee)} unité(s)
+            <span className="table__sub mono">{ligne.type_consommable.reference}</span>
           </div>
+        ))}
+        {detailTarget !== null && detailTarget.attributions.length > 0 && (
+          <>
+            <p className="detail-item__label" style={{ marginTop: 8 }}>
+              Unités traçables remises
+            </p>
+            {detailTarget.attributions.map(({ id, consommable }) => (
+              <div className="summary-box" key={id}>
+                {consommable.code_barre_lot || `Pièce #${consommable.id}`} ·{" "}
+                {consommable.type_consommable.designation}
+              </div>
+            ))}
+          </>
         )}
-      </Modal>
+      </BonDetailModal>
     </>
   );
 }
@@ -537,19 +299,21 @@ function DotationLineEditor({
   const selectedType = typesQuery.data?.results.find((type) => type.id === line.typeId);
   const tracable = selectedType?.est_tracable_unitairement ?? false;
 
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const params = {
+    statut: "EN_STOCK",
+    type_consommable_id: line.typeId,
+    page_size: 100,
+    search: debouncedSearch || undefined,
+  };
   const disponiblesQuery = useQuery({
-    queryKey: queryKeys.consommables({
-      picker: true,
-      type_consommable_id: line.typeId,
-    }),
-    queryFn: () =>
-      consommablesApi.list({
-        statut: "EN_STOCK",
-        type_consommable_id: line.typeId,
-        page_size: 100,
-      }),
+    queryKey: queryKeys.consommables(params),
+    queryFn: () => consommablesApi.list(params),
     enabled: tracable && line.typeId > 0,
   });
+  const affichees = disponiblesQuery.data?.results.length ?? 0;
+  const total = disponiblesQuery.data?.count ?? 0;
 
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -557,13 +321,14 @@ function DotationLineEditor({
         <Field label="Type de consommable">
           <Select
             value={line.typeId || ""}
-            onChange={(event) =>
+            onChange={(event) => {
+              setSearch("");
               onChange({
                 ...line,
                 typeId: Number(event.target.value),
                 consommableIds: [],
-              })
-            }
+              });
+            }}
           >
             <option value="">Sélectionner…</option>
             <SelectOptions options={typeOptions} />
@@ -598,6 +363,11 @@ function DotationLineEditor({
           <p className="help-text">
             Sélectionnez exactement {line.quantite} unité(s) en stock.
           </p>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Rechercher : code-barres ou numéro de pièce…"
+          />
           <CheckboxList
             options={
               disponiblesQuery.data?.results.map((consommable) => ({
@@ -611,10 +381,18 @@ function DotationLineEditor({
             emptyText={
               disponiblesQuery.isLoading
                 ? "Chargement…"
-                : "Aucune unité en stock pour ce type."
+                : debouncedSearch
+                  ? "Aucune unité en stock ne correspond."
+                  : "Aucune unité en stock pour ce type."
             }
             maxHeight={180}
           />
+          {total > affichees && (
+            <p className="help-text">
+              {affichees} unités affichées sur {formatNumber(total)} : précisez la
+              recherche.
+            </p>
+          )}
           {line.consommableIds.length !== line.quantite && (
             <p className="field__error">
               {line.consommableIds.length} unité(s) sélectionnée(s) pour une quantité de{" "}

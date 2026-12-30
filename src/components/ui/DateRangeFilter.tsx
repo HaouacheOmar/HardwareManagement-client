@@ -6,7 +6,7 @@ export interface DateRangeValue {
   to: string;
 }
 
-export interface DateRangeFilterProps {
+interface DateRangeFilterProps {
   value: DateRangeValue;
   onChange: (value: DateRangeValue) => void;
   disabled?: boolean;

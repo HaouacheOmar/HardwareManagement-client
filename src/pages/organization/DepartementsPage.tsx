@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { departementsApi } from "@/api/organization";
@@ -6,16 +6,16 @@ import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
 import type { Departement, DepartementPayload } from "@/api/types";
 import { useToast } from "@/contexts/ToastContext";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Checkbox } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { ErrorState } from "@/components/feedback/ErrorState";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 const EMPTY_FORM: DepartementPayload = {
@@ -37,9 +37,10 @@ export function DepartementsPage() {
 
   const debouncedSearch = useDebouncedValue(search, 250);
 
+  const params = { page, search: debouncedSearch.trim() || undefined };
   const query = useQuery({
-    queryKey: queryKeys.departements({ page }),
-    queryFn: () => departementsApi.list({ page }),
+    queryKey: queryKeys.departements(params),
+    queryFn: () => departementsApi.list(params),
   });
 
   const mutation = useMutation({
@@ -64,17 +65,6 @@ export function DepartementsPage() {
       setGlobalError(getErrorMessage(error));
     },
   });
-
-  const rows = useMemo(() => {
-    const results = query.data?.results ?? [];
-    const term = debouncedSearch.trim().toLowerCase();
-    if (!term) return results;
-    return results.filter(
-      (departement) =>
-        departement.nom_departement.toLowerCase().includes(term) ||
-        departement.code_departement.toLowerCase().includes(term),
-    );
-  }, [query.data?.results, debouncedSearch]);
 
   const openCreate = () => {
     setEditing(null);
@@ -188,31 +178,13 @@ export function DepartementsPage() {
           </span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={rows}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucun département"
-            emptyText="Créez votre premier département pour rattacher les employés et les équipements."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucun département"
+          emptyText="Créez votre premier département pour rattacher les employés et les équipements."
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -240,11 +212,7 @@ export function DepartementsPage() {
         }
       >
         <form id="departement-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="stack">
             <Field
               label="Nom du département"

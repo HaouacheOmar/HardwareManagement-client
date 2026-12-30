@@ -16,17 +16,17 @@ import {
   useTypesConsommableLookup,
   useTypesInvestissementLookup,
 } from "@/hooks/useReferenceData";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { DateRangeFilter, type DateRangeValue } from "@/components/ui/DateRangeFilter";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions, Textarea } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
-import { ErrorState } from "@/components/feedback/ErrorState";
 import { MOUVEMENT_LABELS, canManageStock } from "@/lib/constants";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
@@ -337,31 +337,13 @@ export function ApprovisionnementsPage() {
           <span className="badge badge--primary">{query.data?.count ?? 0} entrée(s)</span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={query.data?.results ?? []}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucun approvisionnement"
-            emptyText="Enregistrez une première entrée de stock pour alimenter le catalogue physique."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucun approvisionnement"
+          emptyText="Enregistrez une première entrée de stock pour alimenter le catalogue physique."
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -387,11 +369,7 @@ export function ApprovisionnementsPage() {
         }
       >
         <form id="appro-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
 
           <div className="stack">
             <div className="tabs" role="tablist">

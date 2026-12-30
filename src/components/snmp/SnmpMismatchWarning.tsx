@@ -6,13 +6,14 @@ import { getErrorMessage, getFieldErrors } from "@/api/client";
 import type { Investissement } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FormError } from "@/components/ui/FormError";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input } from "@/components/ui/Field";
-import { canCorrectSnmp } from "@/lib/constants";
+import { isSnmpMismatchHandler } from "@/lib/constants";
 import { cn } from "@/lib/format";
 
-export interface SnmpMismatchWarningProps {
+interface SnmpMismatchWarningProps {
   equipementId: number;
   codeInventaire?: string;
   numeroSerieLu: string;
@@ -20,7 +21,6 @@ export interface SnmpMismatchWarningProps {
   adresseIp?: string | null;
   message?: string;
   compact?: boolean;
-  hideActions?: boolean;
   onBeforeAction?: () => void;
   onCorrected?: (updated: Investissement) => void;
   onIpChanged?: (updated: Investissement) => void;
@@ -34,7 +34,6 @@ export function SnmpMismatchWarning({
   adresseIp,
   message,
   compact = false,
-  hideActions = false,
   onBeforeAction,
   onCorrected,
   onIpChanged,
@@ -42,7 +41,7 @@ export function SnmpMismatchWarning({
   const { user } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const canCorrect = canCorrectSnmp(user);
+  const canCorrect = isSnmpMismatchHandler(user);
 
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [serieValue, setSerieValue] = useState(numeroSerieLu);
@@ -76,8 +75,9 @@ export function SnmpMismatchWarning({
       setCorrectionOpen(false);
       setCorrectionErrors({});
       setCorrectionGlobalError(null);
-      await invalidateAfterAction();
+      // Le formulaire ouvert est mis à jour tout de suite, avant de recharger les listes.
       onCorrected?.(updated);
+      await invalidateAfterAction();
     },
     onError: (error) => {
       setCorrectionErrors(getFieldErrors(error));
@@ -98,8 +98,9 @@ export function SnmpMismatchWarning({
       setIpOpen(false);
       setIpErrors({});
       setIpGlobalError(null);
-      await invalidateAfterAction();
+      // Le formulaire ouvert est mis à jour tout de suite, avant de recharger les listes.
       onIpChanged?.(updated);
+      await invalidateAfterAction();
     },
     onError: (error) => {
       setIpErrors(getFieldErrors(error));
@@ -125,6 +126,9 @@ export function SnmpMismatchWarning({
 
   const handleCorrectionSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Cette fenêtre peut être ouverte depuis un autre formulaire : on évite
+    // que React l'envoie lui aussi.
+    event.stopPropagation();
     setCorrectionErrors({});
     setCorrectionGlobalError(null);
     const value = serieValue.trim();
@@ -139,6 +143,9 @@ export function SnmpMismatchWarning({
 
   const handleIpSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Cette fenêtre peut être ouverte depuis un autre formulaire : on évite
+    // que React l'envoie lui aussi.
+    event.stopPropagation();
     setIpErrors({});
     setIpGlobalError(null);
     const value = ipValue.trim();
@@ -195,36 +202,32 @@ export function SnmpMismatchWarning({
 
       {message && <p className="snmp-mismatch__message">{message}</p>}
 
-      {!hideActions && (
-        <>
-          {canCorrect ? (
-            <div className="snmp-mismatch__actions">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={<Pencil size={15} />}
-                onClick={openCorrection}
-              >
-                Corriger la fiche
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                icon={<Network size={15} />}
-                onClick={openIpChange}
-              >
-                Changer l'adresse IP
-              </Button>
-            </div>
-          ) : (
-            <p className="snmp-mismatch__restricted">
-              Les actions de correction sont réservées à l'administrateur IT et à
-              l'opérateur IT disposant du privilège de supervision SNMP.
-            </p>
-          )}
-        </>
+      {canCorrect ? (
+        <div className="snmp-mismatch__actions">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon={<Pencil size={15} />}
+            onClick={openCorrection}
+          >
+            Corriger la fiche
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon={<Network size={15} />}
+            onClick={openIpChange}
+          >
+            Changer l'adresse IP
+          </Button>
+        </div>
+      ) : (
+        <p className="snmp-mismatch__restricted">
+          Les actions de correction sont réservées à l'administrateur IT et à
+          l'opérateur IT disposant du privilège de supervision SNMP.
+        </p>
       )}
 
       <Modal
@@ -258,11 +261,7 @@ export function SnmpMismatchWarning({
         }
       >
         <form id="snmp-correction-form" onSubmit={handleCorrectionSubmit}>
-          {correctionGlobalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{correctionGlobalError}</span>
-            </div>
-          )}
+          <FormError message={correctionGlobalError} />
           <div className="stack">
             <div className="snmp-mismatch__comparison">
               <div className="snmp-serial snmp-serial--read">
@@ -327,11 +326,7 @@ export function SnmpMismatchWarning({
         }
       >
         <form id="snmp-ip-form" onSubmit={handleIpSubmit}>
-          {ipGlobalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{ipGlobalError}</span>
-            </div>
-          )}
+          <FormError message={ipGlobalError} />
           <div className="stack">
             <p className="help-text">
               Adresse IP actuelle sur la fiche :{" "}

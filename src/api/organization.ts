@@ -1,4 +1,4 @@
-import { get, post, put, remove } from "./client";
+import { get, getList, patch, post, put, remove } from "./client";
 import type {
   Departement,
   DepartementPayload,
@@ -7,7 +7,6 @@ import type {
   EmployeProfile,
   ListParams,
   LoginPayload,
-  Paginated,
   RoleMetier,
   RoleMetierPayload,
   RolePermissionCatalogue,
@@ -18,6 +17,8 @@ export const authApi = {
     post<EmployeProfile>("/auth/login/", payload),
   logout: () => post<{ detail: string }>("/auth/logout/"),
   me: () => get<EmployeProfile>("/auth/me/"),
+  updateProfile: (payload: { nom: string; prenom: string; telephone: string }) =>
+    patch<EmployeProfile>("/auth/me/", payload),
   changePassword: (payload: {
     ancien_mot_de_passe: string;
     nouveau_mot_de_passe: string;
@@ -27,9 +28,7 @@ export const authApi = {
 
 export const departementsApi = {
   list: (params?: ListParams) =>
-    get<Paginated<Departement>>("/organization/departements/", params),
-  get: (id: number) =>
-    get<Departement>(`/organization/departements/${id}/`),
+    getList<Departement>("/organization/departements/", params),
   create: (payload: DepartementPayload) =>
     post<Departement>("/organization/departements/", payload),
   update: (id: number, payload: DepartementPayload) =>
@@ -38,8 +37,7 @@ export const departementsApi = {
 
 export const employesApi = {
   list: (params?: ListParams) =>
-    get<Paginated<Employe>>("/organization/employes/", params),
-  get: (id: number) => get<Employe>(`/organization/employes/${id}/`),
+    getList<Employe>("/organization/employes/", params),
   create: (payload: EmployePayload) =>
     post<Employe>("/organization/employes/", payload),
   update: (id: number, payload: EmployePayload) =>
@@ -60,8 +58,7 @@ export const employesApi = {
 
 export const rolesApi = {
   list: (params?: ListParams) =>
-    get<Paginated<RoleMetier>>("/organization/roles/", params),
-  get: (id: number) => get<RoleMetier>(`/organization/roles/${id}/`),
+    getList<RoleMetier>("/organization/roles/", params),
   create: (payload: RoleMetierPayload) =>
     post<RoleMetier>("/organization/roles/", payload),
   update: (id: number, payload: RoleMetierPayload) =>

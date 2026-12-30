@@ -17,6 +17,10 @@ export function SearchInput({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        // Dans un formulaire, Entrée enverrait tout avant la fin de la saisie.
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.preventDefault();
+        }}
         placeholder={placeholder}
         aria-label={placeholder}
       />

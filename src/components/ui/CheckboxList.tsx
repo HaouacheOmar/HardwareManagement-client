@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 
-export interface CheckboxOption {
+interface CheckboxOption {
   value: number;
   label: string;
   hint?: string;

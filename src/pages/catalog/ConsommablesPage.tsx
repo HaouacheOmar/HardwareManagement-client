@@ -12,17 +12,17 @@ import type {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
 import { useTypesConsommableLookup } from "@/hooks/useReferenceData";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
-import { ErrorState } from "@/components/feedback/ErrorState";
 import {
   CONSOMMABLE_TRANSITIONS,
   STATUT_CONSOMMABLE_LABELS,
@@ -297,31 +297,13 @@ export function ConsommablesPage() {
           <span className="badge badge--primary">{query.data?.count ?? 0} pièce(s)</span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={query.data?.results ?? []}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucun consommable"
-            emptyText="Les consommables traçables sont créés via les approvisionnements ou manuellement."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucun consommable"
+          emptyText="Les consommables traçables sont créés via les approvisionnements ou manuellement."
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -341,11 +323,7 @@ export function ConsommablesPage() {
         }
       >
         <form id="consommable-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="stack">
             <Field
               label="Type de consommable"

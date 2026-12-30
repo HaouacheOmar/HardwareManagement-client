@@ -10,14 +10,15 @@ import type {
 } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/contexts/ToastContext";
+import { FormError } from "@/components/ui/FormError";
+import { QueryTable } from "@/components/ui/QueryTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import type { Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
-import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { CheckboxList } from "@/components/ui/CheckboxList";
 import { ErrorState } from "@/components/feedback/ErrorState";
@@ -288,31 +289,13 @@ export function TypesInvestissementPage() {
           <span className="badge badge--primary">{query.data?.count ?? 0} modèle(s)</span>
         </div>
 
-        {query.isError ? (
-          <div style={{ padding: 20 }}>
-            <ErrorState error={query.error} />
-          </div>
-        ) : (
-          <DataTable
-            columns={columns}
-            rows={query.data?.results ?? []}
-            rowKey={(row) => row.id}
-            isLoading={query.isLoading}
-            emptyTitle="Aucun type d'équipement"
-            emptyText="Ajoutez un modèle au catalogue avant de pouvoir approvisionner le stock."
-            footer={
-              query.data && query.data.count > 0 ? (
-                <Pagination
-                  page={query.data.page}
-                  numPages={query.data.num_pages}
-                  count={query.data.count}
-                  pageSize={query.data.page_size}
-                  onChange={setPage}
-                />
-              ) : undefined
-            }
-          />
-        )}
+        <QueryTable
+          query={query}
+          columns={columns}
+          emptyTitle="Aucun type d'équipement"
+          emptyText="Ajoutez un modèle au catalogue avant de pouvoir approvisionner le stock."
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal
@@ -333,11 +316,7 @@ export function TypesInvestissementPage() {
         }
       >
         <form id="type-inv-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="form-grid">
             <Field
               label="Désignation"
@@ -427,6 +406,8 @@ export function TypesInvestissementPage() {
       </Modal>
 
       <CompatibilitesModal
+        // Une nouvelle clé par type : la sélection du type précédent est oubliée.
+        key={compatTarget?.id ?? "ferme"}
         type={compatTarget}
         canWrite={canWrite}
         onClose={() => setCompatTarget(null)}
@@ -495,6 +476,8 @@ function CompatibilitesModal({
             <Button
               onClick={() => mutation.mutate()}
               loading={mutation.isPending}
+              // Enregistrer avant la fin du chargement effacerait la matrice.
+              disabled={!detailQuery.isSuccess}
               icon={<RefreshCw size={16} />}
             >
               Enregistrer la matrice

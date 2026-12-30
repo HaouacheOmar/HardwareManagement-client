@@ -1,25 +1,67 @@
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { RequireAuth, RequirePermission, RequireRole } from "@/components/auth/Guards";
+import {
+  RequireAuth,
+  RequireItDepartment,
+  RequirePermission,
+  RequireRole,
+} from "@/components/auth/Guards";
 import { LoginPage } from "@/pages/LoginPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { ProfilePage } from "@/pages/ProfilePage";
-import { SettingsPage } from "@/pages/SettingsPage";
-import { NotFoundPage } from "@/pages/NotFoundPage";
-import { DepartementsPage } from "@/pages/organization/DepartementsPage";
-import { EmployesPage } from "@/pages/organization/EmployesPage";
-import { RolesPage } from "@/pages/organization/RolesPage";
-import { TypesInvestissementPage } from "@/pages/catalog/TypesInvestissementPage";
-import { TypesConsommablePage } from "@/pages/catalog/TypesConsommablePage";
-import { InvestissementsPage } from "@/pages/catalog/InvestissementsPage";
-import { ConsommablesPage } from "@/pages/catalog/ConsommablesPage";
-import { ApprovisionnementsPage } from "@/pages/inventory/ApprovisionnementsPage";
-import { AffectationsPage } from "@/pages/inventory/AffectationsPage";
-import { DotationsPage } from "@/pages/inventory/DotationsPage";
-import { InstallationsPage } from "@/pages/tracking/InstallationsPage";
-import { RelevesPage } from "@/pages/tracking/RelevesPage";
-import { RetoursPage } from "@/pages/tracking/RetoursPage";
-import { ItOnlyRoute } from "@/components/auth/ItOnlyRoute";
+
+// Chaque page est téléchargée à sa première ouverture : le démarrage reste léger
+// même si l'application grandit.
+const DashboardPage = lazy(() =>
+  import("@/pages/DashboardPage").then((page) => ({ default: page.DashboardPage })),
+);
+const ProfilePage = lazy(() =>
+  import("@/pages/ProfilePage").then((page) => ({ default: page.ProfilePage })),
+);
+const SettingsPage = lazy(() =>
+  import("@/pages/SettingsPage").then((page) => ({ default: page.SettingsPage })),
+);
+const NotFoundPage = lazy(() =>
+  import("@/pages/NotFoundPage").then((page) => ({ default: page.NotFoundPage })),
+);
+const DepartementsPage = lazy(() =>
+  import("@/pages/organization/DepartementsPage").then((page) => ({ default: page.DepartementsPage })),
+);
+const EmployesPage = lazy(() =>
+  import("@/pages/organization/EmployesPage").then((page) => ({ default: page.EmployesPage })),
+);
+const RolesPage = lazy(() =>
+  import("@/pages/organization/RolesPage").then((page) => ({ default: page.RolesPage })),
+);
+const TypesInvestissementPage = lazy(() =>
+  import("@/pages/catalog/TypesInvestissementPage").then((page) => ({ default: page.TypesInvestissementPage })),
+);
+const TypesConsommablePage = lazy(() =>
+  import("@/pages/catalog/TypesConsommablePage").then((page) => ({ default: page.TypesConsommablePage })),
+);
+const InvestissementsPage = lazy(() =>
+  import("@/pages/catalog/InvestissementsPage").then((page) => ({ default: page.InvestissementsPage })),
+);
+const ConsommablesPage = lazy(() =>
+  import("@/pages/catalog/ConsommablesPage").then((page) => ({ default: page.ConsommablesPage })),
+);
+const ApprovisionnementsPage = lazy(() =>
+  import("@/pages/inventory/ApprovisionnementsPage").then((page) => ({ default: page.ApprovisionnementsPage })),
+);
+const AffectationsPage = lazy(() =>
+  import("@/pages/inventory/AffectationsPage").then((page) => ({ default: page.AffectationsPage })),
+);
+const DotationsPage = lazy(() =>
+  import("@/pages/inventory/DotationsPage").then((page) => ({ default: page.DotationsPage })),
+);
+const InstallationsPage = lazy(() =>
+  import("@/pages/tracking/InstallationsPage").then((page) => ({ default: page.InstallationsPage })),
+);
+const RelevesPage = lazy(() =>
+  import("@/pages/tracking/RelevesPage").then((page) => ({ default: page.RelevesPage })),
+);
+const RetoursPage = lazy(() =>
+  import("@/pages/tracking/RetoursPage").then((page) => ({ default: page.RetoursPage })),
+);
 
 export function App() {
   return (
@@ -45,19 +87,23 @@ export function App() {
             <Route path="organisation/roles" element={<RolesPage />} />
           </Route>
 
-          <Route element={<ItOnlyRoute />}>
-            <Route path="catalogue/types-equipements">
-              <Route index element={<TypesInvestissementPage />} />
-            </Route>
-            <Route path="catalogue/types-consommables">
-              <Route index element={<TypesConsommablePage />} />
-            </Route>
-            <Route path="catalogue/equipements">
-              <Route index element={<InvestissementsPage />} />
-            </Route>
-            <Route path="catalogue/consommables">
-              <Route index element={<ConsommablesPage />} />
-            </Route>
+          <Route element={<RequireItDepartment />}>
+            <Route
+              path="catalogue/types-equipements"
+              element={<TypesInvestissementPage />}
+            />
+            <Route
+              path="catalogue/types-consommables"
+              element={<TypesConsommablePage />}
+            />
+            <Route
+              path="catalogue/equipements"
+              element={<InvestissementsPage />}
+            />
+            <Route
+              path="catalogue/consommables"
+              element={<ConsommablesPage />}
+            />
             <Route
               path="mouvements/approvisionnements"
               element={<ApprovisionnementsPage />}

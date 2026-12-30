@@ -7,7 +7,7 @@ import type { Paginated } from "./types";
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
-export const apiClient = axios.create({
+const apiClient = axios.create({
   baseURL,
   withCredentials: true,
   headers: {
@@ -120,29 +120,12 @@ export async function post<T>(url: string, payload?: unknown): Promise<T> {
   return response.data;
 }
 
-/**
- * Certaines listes de l'API (catalogue) renvoient un tableau brut tandis que
- * d'autres renvoient l'enveloppe paginée standard. On normalise ici pour que
- * les écrans consomment toujours la même forme.
- */
-export async function getList<T>(
+/** Lit une page de liste ; toutes les listes de l'API ont cette même forme. */
+export function getList<T>(
   url: string,
   params?: Record<string, unknown>,
 ): Promise<Paginated<T>> {
-  const response = await apiClient.get<Paginated<T> | T[]>(url, { params });
-  const data = response.data;
-  if (Array.isArray(data)) {
-    return {
-      count: data.length,
-      page: 1,
-      page_size: data.length || 20,
-      num_pages: 1,
-      next: null,
-      previous: null,
-      results: data,
-    };
-  }
-  return data;
+  return get<Paginated<T>>(url, params);
 }
 
 export async function put<T>(url: string, payload: unknown): Promise<T> {
@@ -206,7 +189,24 @@ function actionLabel(method: string, url: string): string {
   }
 }
 
+/**
+ * Règles métier dont l'explication du serveur est écrite pour l'utilisateur :
+ * elle contient un chiffre ou une consigne que le client ne connaît pas.
+ */
+const CODES_EXPLIQUES = new Set([
+  "compteur_incoherent",
+  "consommable_deja_installe",
+  "retour_en_attente",
+  "quantite_retour_depassee",
+  "verdict_requis",
+]);
+
 function genericMessage(error: AxiosError): string {
+  const data = error.response?.data as { code?: string; detail?: string } | undefined;
+  if (data?.code && data.detail && CODES_EXPLIQUES.has(data.code)) {
+    return data.detail;
+  }
+
   const method = (error.config?.method ?? "get").toUpperCase();
   const url = error.config?.url ?? "";
   const status = error.response?.status;
@@ -224,6 +224,10 @@ function genericMessage(error: AxiosError): string {
   if (status === 403) return `${action} non autorisé.`;
   if (status === 404) return "Élément introuvable.";
   if (status === 409) return `${action} impossible : conflit avec les données.`;
+  if (status === 429) return "Trop de demandes. Patientez une minute.";
+  if (status === 503) {
+    return "Le serveur est occupé. Réessayez dans quelques secondes.";
+  }
   if (status && status >= 500) return "Erreur serveur. Réessayez plus tard.";
 
   return `${action} impossible.`;
@@ -247,6 +251,11 @@ function genericFieldMessage(messages: string[]): string {
   ) {
     return "Champ obligatoire.";
   }
+  if (text.includes("ne peut pas diminuer")) {
+    return "Le compteur ne peut pas diminuer. Seul l'administrateur IT peut le corriger.";
+  }
+  const maximum = text.match(/(\d+) éléments au maximum/);
+  if (maximum) return `${maximum[1]} éléments au maximum par enregistrement.`;
   if (
     text.includes("déjà") ||
     text.includes("unique") ||
@@ -271,12 +280,4 @@ export function getFieldErrors(error: unknown): Record<string, string> {
     }
   }
   return result;
-}
-
-export function isNotFound(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response?.status === 404;
-}
-
-export function isForbidden(error: unknown): boolean {
-  return axios.isAxiosError(error) && error.response?.status === 403;
 }

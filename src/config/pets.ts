@@ -1,4 +1,3 @@
-export type PetCategory = "classic" | "pokemon";
 export type PetElement = "electric" | "fire" | "water" | "grass";
 
 export const PETS = [

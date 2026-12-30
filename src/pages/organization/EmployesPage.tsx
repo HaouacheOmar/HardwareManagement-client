@@ -14,6 +14,7 @@ import { queryKeys } from "@/api/queryKeys";
 import type { Employe, EmployePayload, Role } from "@/api/types";
 import { useToast } from "@/contexts/ToastContext";
 import { useDepartementsLookup } from "@/hooks/useReferenceData";
+import { FormError } from "@/components/ui/FormError";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -86,7 +87,6 @@ export function EmployesPage() {
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["organization", "employes"] });
-    await queryClient.invalidateQueries({ queryKey: ["organization", "employe"] });
   };
 
   const saveMutation = useMutation({
@@ -203,30 +203,24 @@ export function EmployesPage() {
     saveMutation.mutate(payload);
   };
 
-  const roleOptions = useMemo(() => {
-    if (roles.length > 0) {
-      return roles.map((role) => ({
-        value: role.code,
-        label: role.libelle,
-      }));
-    }
-    return ROLE_OPTIONS;
-  }, [roles]);
+  const roleOptions =
+    roles.length > 0
+      ? roles.map((role) => ({ value: role.code, label: role.libelle }))
+      : ROLE_OPTIONS;
 
-  const roleSelectOptions = useMemo(() => {
-    const options = [...roleOptions];
-    if (form.role && !options.some((option) => option.value === form.role)) {
-      options.push({
-        value: form.role,
-        label: resolveRoleLabel(
-          form.role,
-          editing?.role_libelle ?? rolesByCode.get(form.role)?.libelle,
-        ),
-      });
-    }
-    return options;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleOptions, form.role, editing, rolesByCode]);
+  // Le rôle actuel de l'employé peut manquer dans la liste (rôle non chargé) :
+  // on l'ajoute pour ne pas le changer sans que l'utilisateur le demande.
+  const roleManquant =
+    form.role && !roleOptions.some((option) => option.value === form.role);
+  const roleSelectOptions = roleManquant
+    ? [
+        ...roleOptions,
+        {
+          value: form.role,
+          label: resolveRoleLabel(form.role, editing?.role_libelle),
+        },
+      ]
+    : roleOptions;
 
   const departementOptions =
     departementsQuery.data?.results.map((departement) => ({
@@ -411,11 +405,7 @@ export function EmployesPage() {
         }
       >
         <form id="employe-form" onSubmit={handleSubmit}>
-          {globalError && (
-            <div className="error-state form-error-banner" role="alert">
-              <span>{globalError}</span>
-            </div>
-          )}
+          <FormError message={globalError} />
           <div className="form-grid">
             <Field label="Prénom" htmlFor="prenom" required error={errors.prenom}>
               <Input

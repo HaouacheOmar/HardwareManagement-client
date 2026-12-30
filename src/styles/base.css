@@ -104,14 +104,6 @@ svg {
   color: var(--text-secondary);
 }
 
-.text-danger {
-  color: var(--danger);
-}
-
-.text-success {
-  color: var(--success);
-}
-
 .mono {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
@@ -132,10 +124,6 @@ svg {
 
 .inline--end {
   justify-content: flex-end;
-}
-
-.grow {
-  flex: 1;
 }
 
 .nowrap {
