@@ -6,6 +6,9 @@ export const queryKeys = {
   employes: (params?: Record<string, unknown>) =>
     ["organization", "employes", params ?? {}] as const,
   employe: (id: number) => ["organization", "employe", id] as const,
+  roles: (params?: Record<string, unknown>) =>
+    ["organization", "roles", params ?? {}] as const,
+  permissionsCatalogue: ["organization", "permissions"] as const,
 
   typesInvestissement: (params?: Record<string, unknown>) =>
     ["catalog", "types-investissement", params ?? {}] as const,
@@ -35,4 +38,6 @@ export const queryKeys = {
     ["tracking", "releves", params ?? {}] as const,
   retours: (params?: Record<string, unknown>) =>
     ["tracking", "retours", params ?? {}] as const,
+  notifications: (params?: Record<string, unknown>) =>
+    ["tracking", "notifications", params ?? {}] as const,
 };

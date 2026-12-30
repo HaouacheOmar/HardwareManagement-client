@@ -29,7 +29,7 @@ import {
   VERDICT_LABELS,
   VERDICT_OPTIONS,
   VERDICT_TONES,
-  canManageStock,
+  canManageSuivi,
   canReportReturn,
 } from "@/lib/constants";
 import { formatDateTime, formatNumber } from "@/lib/format";
@@ -45,7 +45,7 @@ export function RetoursPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const canDiagnose = canManageStock(user);
+  const canDiagnose = canManageSuivi(user);
   const canDeclare = canReportReturn(user);
 
   const [page, setPage] = useState(1);

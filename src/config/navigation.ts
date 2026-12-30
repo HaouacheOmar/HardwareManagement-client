@@ -9,6 +9,7 @@ import {
   PackageCheck,
   PackagePlus,
   RotateCcw,
+  ShieldCheck,
   Tags,
   UserRound,
   Users,
@@ -16,7 +17,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { EmployeProfile } from "@/api/types";
-import { isAdminIt, isItDepartment } from "@/lib/constants";
+import {
+  canManageEmployes,
+  canManageOrganisation,
+  canManageRoles,
+  isItDepartment,
+} from "@/lib/constants";
 
 export interface NavItem {
   to: string;
@@ -46,13 +52,19 @@ export const NAV_SECTIONS: NavSection[] = [
         to: "/organisation/departements",
         label: "Départements",
         icon: Building2,
-        visible: isAdminIt,
+        visible: canManageOrganisation,
       },
       {
         to: "/organisation/employes",
         label: "Employés",
         icon: Users,
-        visible: isAdminIt,
+        visible: canManageEmployes,
+      },
+      {
+        to: "/organisation/roles",
+        label: "Rôles & privilèges",
+        icon: ShieldCheck,
+        visible: canManageRoles,
       },
     ],
   },

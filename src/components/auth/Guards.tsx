@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import type { Role } from "@/api/types";
+import type { PermissionCode, Role } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
+import { hasPermission } from "@/lib/constants";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ShieldX } from "lucide-react";
 
@@ -69,6 +70,28 @@ export function RequireRole({ roles }: { roles: Role[] }) {
           icon={<ShieldX size={24} />}
           title="Accès restreint"
           text="Votre profil ne dispose pas des droits nécessaires pour consulter cette page."
+        />
+      </div>
+    );
+  }
+
+  return <Outlet />;
+}
+
+export function RequirePermission({
+  permission,
+}: {
+  permission: PermissionCode | string;
+}) {
+  const { user } = useAuth();
+
+  if (!hasPermission(user, permission)) {
+    return (
+      <div className="card">
+        <EmptyState
+          icon={<ShieldX size={24} />}
+          title="Accès restreint"
+          text="Votre profil ne dispose pas du privilège nécessaire pour consulter cette page."
         />
       </div>
     );

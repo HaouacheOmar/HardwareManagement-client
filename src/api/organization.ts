@@ -1,4 +1,4 @@
-import { get, post, put } from "./client";
+import { get, post, put, remove } from "./client";
 import type {
   Departement,
   DepartementPayload,
@@ -8,6 +8,9 @@ import type {
   ListParams,
   LoginPayload,
   Paginated,
+  RoleMetier,
+  RoleMetierPayload,
+  RolePermissionCatalogue,
 } from "./types";
 
 export const authApi = {
@@ -53,4 +56,17 @@ export const employesApi = {
       `/organization/employes/${id}/reset-password/`,
       payload,
     ),
+};
+
+export const rolesApi = {
+  list: (params?: ListParams) =>
+    get<Paginated<RoleMetier>>("/organization/roles/", params),
+  get: (id: number) => get<RoleMetier>(`/organization/roles/${id}/`),
+  create: (payload: RoleMetierPayload) =>
+    post<RoleMetier>("/organization/roles/", payload),
+  update: (id: number, payload: RoleMetierPayload) =>
+    put<RoleMetier>(`/organization/roles/${id}/`, payload),
+  remove: (id: number) => remove<void>(`/organization/roles/${id}/`),
+  catalogue: () =>
+    get<RolePermissionCatalogue>("/organization/permissions/"),
 };

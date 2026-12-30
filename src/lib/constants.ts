@@ -1,14 +1,15 @@
 import type {
   EmployeProfile,
+  PermissionCode,
   Role,
   StatutConsommable,
   StatutInvestissement,
   VerdictDiagnostic,
 } from "@/api/types";
 
-export const ROLE_LABELS: Record<Role, string> = {
+export const ROLE_LABELS: Record<string, string> = {
   ADMIN_IT: "Administrateur IT",
-  GESTIONNAIRE_STOCK: "Gestionnaire de stock",
+  OPERATEUR_IT: "Opérateur IT",
   EMPLOYE: "Employé",
 };
 
@@ -118,11 +119,26 @@ export const VERDICT_TONES: Record<VerdictDiagnostic, BadgeTone> = {
   ERREUR_DOTATION: "info",
 };
 
-export const ROLE_TONES: Record<Role, BadgeTone> = {
+export const ROLE_TONES: Record<string, BadgeTone> = {
   ADMIN_IT: "primary",
-  GESTIONNAIRE_STOCK: "violet",
+  OPERATEUR_IT: "violet",
   EMPLOYE: "neutral",
 };
+
+export function getRoleLabel(role: string, libelle?: string | null): string {
+  return libelle || ROLE_LABELS[role] || role;
+}
+
+export function getRoleLabelForUser(
+  user: Pick<EmployeProfile, "role" | "role_libelle"> | null | undefined,
+): string {
+  if (!user) return "";
+  return getRoleLabel(user.role, user.role_libelle);
+}
+
+export function getRoleTone(role: string): BadgeTone {
+  return ROLE_TONES[role] ?? "info";
+}
 
 export function isItDepartment(user: EmployeProfile | null | undefined): boolean {
   return Boolean(user?.departement?.est_service_it);
@@ -132,23 +148,83 @@ export function isAdminIt(user: EmployeProfile | null | undefined): boolean {
   return user?.role === "ADMIN_IT" && isItDepartment(user);
 }
 
+/**
+ * Vérifie un privilège effectif du profil. Les privilèges métier sont
+ * accordés aux comptes actifs du service informatique (miroir du backend).
+ */
+export function hasPermission(
+  user: EmployeProfile | null | undefined,
+  permission: PermissionCode | string,
+  options: { requireIt?: boolean } = {},
+): boolean {
+  if (!user?.est_actif) return false;
+  const requireIt = options.requireIt ?? true;
+  if (requireIt && !isItDepartment(user)) return false;
+  return (user.permissions ?? []).includes(permission);
+}
+
+/** Gestion des rôles : strictement réservée à ADMIN_IT (miroir du backend). */
+export function canManageRoles(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return isAdminIt(user);
+}
+
+export function canManageOrganisation(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return hasPermission(user, "gerer_organisation");
+}
+
+export function canManageEmployes(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return hasPermission(user, "gerer_employes");
+}
+
 export function canManageCatalog(
   user: EmployeProfile | null | undefined,
 ): boolean {
-  return user?.role === "ADMIN_IT" || user?.role === "GESTIONNAIRE_STOCK";
+  return hasPermission(user, "gerer_catalogue");
 }
 
-/**
- * Opérations de stock : réservées à l'administrateur IT et au gestionnaire de
- * stock du service informatique, sur l'ensemble du parc.
- */
+/** Opérations de stock autorisées aux comptes IT privilégiés. */
 export function canManageStock(
   user: EmployeProfile | null | undefined,
 ): boolean {
+  return hasPermission(user, "gerer_stock");
+}
+
+/** Le retrait relève du stock ou du suivi (miroir du backend). */
+export function canRetireConsommable(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return hasPermission(user, "gerer_stock") || hasPermission(user, "gerer_suivi");
+}
+
+export function canManageSuivi(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return hasPermission(user, "gerer_suivi");
+}
+
+/**
+ * Alertes d'incohérence SNMP : strictement réservées à ADMIN_IT et à
+ * l'Opérateur IT actifs du service informatique disposant du privilège.
+ */
+export function isSnmpMismatchHandler(
+  user: EmployeProfile | null | undefined,
+): boolean {
   return (
-    (user?.role === "ADMIN_IT" || user?.role === "GESTIONNAIRE_STOCK") &&
-    isItDepartment(user)
+    hasPermission(user, "corriger_equipement_snmp") &&
+    (user?.role === "ADMIN_IT" || user?.role === "OPERATEUR_IT")
   );
+}
+
+export function canCorrectSnmp(
+  user: EmployeProfile | null | undefined,
+): boolean {
+  return isSnmpMismatchHandler(user);
 }
 
 export function canReportReturn(
@@ -158,14 +234,16 @@ export function canReportReturn(
 }
 
 /**
- * Le gestionnaire de stock IT agit sur tout le parc ; un employé ne peut agir
- * que sur les actifs (équipements, consommables) de son propre département.
+ * Les comptes IT privilégiés agissent sur tout le parc ; un employé ne peut
+ * agir que sur les actifs (équipements, consommables) de son département.
  */
 export function canManageDepartmentAssets(
   user: EmployeProfile | null | undefined,
 ): boolean {
   return (
-    canManageStock(user) || (canReportReturn(user) && !isItDepartment(user))
+    canManageStock(user) ||
+    canManageSuivi(user) ||
+    (canReportReturn(user) && !isItDepartment(user))
   );
 }
 

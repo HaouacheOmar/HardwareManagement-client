@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { NAV_SECTIONS } from "@/config/navigation";
-import { ROLE_LABELS } from "@/lib/constants";
+import { getRoleLabelForUser } from "@/lib/constants";
 import { cn } from "@/lib/format";
 
 export function Sidebar({
@@ -92,7 +92,7 @@ export function Sidebar({
       <div className="sidebar-footer">
         <p className="sidebar-footer__title">{user.departement.nom_departement}</p>
         <p className="sidebar-footer__text">
-          {ROLE_LABELS[user.role]} · {user.departement.code_departement}
+          {getRoleLabelForUser(user)} · {user.departement.code_departement}
         </p>
       </div>
     </aside>

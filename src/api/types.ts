@@ -1,4 +1,50 @@
-export type Role = "ADMIN_IT" | "GESTIONNAIRE_STOCK" | "EMPLOYE";
+export type SystemRole = "ADMIN_IT" | "OPERATEUR_IT" | "EMPLOYE";
+export type Role = SystemRole | (string & {});
+
+export type PermissionCode =
+  | "gerer_roles"
+  | "gerer_organisation"
+  | "gerer_employes"
+  | "gerer_catalogue"
+  | "gerer_stock"
+  | "gerer_suivi"
+  | "corriger_equipement_snmp";
+
+export interface RoleMetier {
+  id: number;
+  code: string;
+  libelle: string;
+  description: string;
+  est_systeme: boolean;
+  permissions: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoleMetierPayload {
+  libelle: string;
+  description?: string;
+  permissions: string[];
+  code?: string;
+}
+
+export interface PermissionDefinition {
+  code: string;
+  libelle: string;
+  categorie: string;
+  description: string;
+}
+
+export interface SystemRoleDefinition {
+  libelle: string;
+  description: string;
+  permissions: string[];
+}
+
+export interface RolePermissionCatalogue {
+  permissions: PermissionDefinition[];
+  roles_systeme: Record<string, SystemRoleDefinition>;
+}
 
 export type StatutInvestissement =
   | "EN_STOCK"
@@ -67,6 +113,8 @@ export interface EmployeProfile extends EmployeSummary {
   est_actif: boolean;
   departement: DepartementSummary;
   date_creation: string;
+  role_libelle?: string;
+  permissions?: string[];
 }
 
 export interface Employe extends EmployeProfile {}
@@ -270,6 +318,8 @@ export interface LectureSNMP {
   statut: StatutLectureSNMP;
   statut_display: string;
   message: string;
+  code_erreur: string;
+  numero_serie_attendu: string;
   source: SourceLectureSNMP;
   source_display: string;
 }
@@ -439,6 +489,45 @@ export interface ResultatTestSNMP {
   numero_serie_lu: string;
   sys_descr: string;
   sys_name: string;
+  code_erreur: string;
+  numero_serie_attendu: string;
+}
+
+export interface NotificationAction {
+  code: string;
+  libelle: string;
+}
+
+export interface NotificationAlerte {
+  id: number;
+  investissement: InvestissementSummary;
+  type_notification: string;
+  type_notification_display: string;
+  niveau: string;
+  niveau_display: string;
+  titre: string;
+  message: string;
+  donnees: Record<string, unknown>;
+  code_erreur: string;
+  numero_serie_lu: string;
+  numero_serie_attendu: string;
+  adresse_ip: string;
+  code_inventaire: string;
+  designation: string;
+  actions: NotificationAction[];
+  est_lue: boolean;
+  est_resolue: boolean;
+  date_resolution: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChangerAdresseIpSnmpPayload {
+  adresse_ip: string;
+}
+
+export interface CorrigerFicheSnmpPayload {
+  numero_serie?: string;
 }
 
 export interface RetraitPayload {

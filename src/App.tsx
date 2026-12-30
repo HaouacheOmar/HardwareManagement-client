@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { RequireAuth, RequireRole } from "@/components/auth/Guards";
+import { RequireAuth, RequirePermission, RequireRole } from "@/components/auth/Guards";
 import { LoginPage } from "@/pages/LoginPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { ProfilePage } from "@/pages/ProfilePage";
@@ -8,6 +8,7 @@ import { SettingsPage } from "@/pages/SettingsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { DepartementsPage } from "@/pages/organization/DepartementsPage";
 import { EmployesPage } from "@/pages/organization/EmployesPage";
+import { RolesPage } from "@/pages/organization/RolesPage";
 import { TypesInvestissementPage } from "@/pages/catalog/TypesInvestissementPage";
 import { TypesConsommablePage } from "@/pages/catalog/TypesConsommablePage";
 import { InvestissementsPage } from "@/pages/catalog/InvestissementsPage";
@@ -31,12 +32,17 @@ export function App() {
           <Route path="profil" element={<ProfilePage />} />
           <Route path="parametres" element={<SettingsPage />} />
 
-          <Route element={<RequireRole roles={["ADMIN_IT"]} />}>
+          <Route element={<RequirePermission permission="gerer_organisation" />}>
             <Route
               path="organisation/departements"
               element={<DepartementsPage />}
             />
+          </Route>
+          <Route element={<RequirePermission permission="gerer_employes" />}>
             <Route path="organisation/employes" element={<EmployesPage />} />
+          </Route>
+          <Route element={<RequireRole roles={["ADMIN_IT"]} />}>
+            <Route path="organisation/roles" element={<RolesPage />} />
           </Route>
 
           <Route element={<ItOnlyRoute />}>

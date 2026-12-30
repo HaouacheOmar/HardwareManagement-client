@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   KeyRound,
@@ -8,7 +8,7 @@ import {
   UserCheck,
   UserX,
 } from "lucide-react";
-import { employesApi } from "@/api/organization";
+import { employesApi, rolesApi } from "@/api/organization";
 import { getErrorMessage, getFieldErrors } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
 import type { Employe, EmployePayload, Role } from "@/api/types";
@@ -26,7 +26,11 @@ import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { ErrorState } from "@/components/feedback/ErrorState";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
-import { ROLE_LABELS, ROLE_OPTIONS, ROLE_TONES } from "@/lib/constants";
+import {
+  ROLE_OPTIONS,
+  getRoleLabel,
+  getRoleTone,
+} from "@/lib/constants";
 import { getInitials } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
@@ -63,6 +67,22 @@ export function EmployesPage() {
     queryFn: () =>
       employesApi.list({ page, search: debouncedSearch || undefined }),
   });
+
+  const rolesQuery = useQuery({
+    queryKey: queryKeys.roles({ page_size: 100 }),
+    queryFn: () => rolesApi.list({ page_size: 100 }),
+    staleTime: 60_000,
+  });
+
+  const roles = rolesQuery.data?.results ?? [];
+
+  const rolesByCode = useMemo(
+    () => new Map(roles.map((role) => [role.code, role])),
+    [roles],
+  );
+
+  const resolveRoleLabel = (code: string, libelle?: string | null) =>
+    libelle || rolesByCode.get(code)?.libelle || getRoleLabel(code);
 
   const invalidate = async () => {
     await queryClient.invalidateQueries({ queryKey: ["organization", "employes"] });
@@ -183,7 +203,31 @@ export function EmployesPage() {
     saveMutation.mutate(payload);
   };
 
-  const roleOptions = ROLE_OPTIONS;
+  const roleOptions = useMemo(() => {
+    if (roles.length > 0) {
+      return roles.map((role) => ({
+        value: role.code,
+        label: role.libelle,
+      }));
+    }
+    return ROLE_OPTIONS;
+  }, [roles]);
+
+  const roleSelectOptions = useMemo(() => {
+    const options = [...roleOptions];
+    if (form.role && !options.some((option) => option.value === form.role)) {
+      options.push({
+        value: form.role,
+        label: resolveRoleLabel(
+          form.role,
+          editing?.role_libelle ?? rolesByCode.get(form.role)?.libelle,
+        ),
+      });
+    }
+    return options;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roleOptions, form.role, editing, rolesByCode]);
+
   const departementOptions =
     departementsQuery.data?.results.map((departement) => ({
       value: departement.id,
@@ -207,7 +251,11 @@ export function EmployesPage() {
     {
       key: "role",
       header: "Rôle",
-      render: (row) => <Badge tone={ROLE_TONES[row.role]}>{ROLE_LABELS[row.role]}</Badge>,
+      render: (row) => (
+        <Badge tone={getRoleTone(row.role)}>
+          {resolveRoleLabel(row.role, row.role_libelle)}
+        </Badge>
+      ),
     },
     {
       key: "departement",
@@ -296,7 +344,7 @@ export function EmployesPage() {
                 setSearch(value);
                 setPage(1);
               }}
-              placeholder="Rechercher un nom, un email…"
+              placeholder="Rechercher un nom, un email."
             />
           </div>
           <span className="badge badge--primary">{query.data?.count ?? 0} compte(s)</span>
@@ -306,12 +354,16 @@ export function EmployesPage() {
           <div style={{ padding: 20 }}>
             <ErrorState error={query.error} />
           </div>
+        ) : rolesQuery.isError ? (
+          <div style={{ padding: 20 }}>
+            <ErrorState error={rolesQuery.error} />
+          </div>
         ) : (
           <DataTable
             columns={columns}
             rows={query.data?.results ?? []}
             rowKey={(row) => row.id}
-            isLoading={query.isLoading}
+            isLoading={query.isLoading || rolesQuery.isLoading}
             emptyTitle="Aucun employé"
             emptyText="Créez le premier compte employé pour démarrer la gestion du parc."
             footer={
@@ -425,7 +477,7 @@ export function EmployesPage() {
                   }))
                 }
               >
-                <SelectOptions options={roleOptions} />
+                <SelectOptions options={roleSelectOptions} />
               </Select>
             </Field>
             <Field
@@ -444,7 +496,7 @@ export function EmployesPage() {
                   }))
                 }
               >
-                <option value="">Sélectionner…</option>
+                <option value="">Sélectionner.</option>
                 <SelectOptions options={departementOptions} />
               </Select>
             </Field>

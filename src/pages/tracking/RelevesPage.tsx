@@ -22,6 +22,7 @@ import { Field, Input, Select, SelectOptions } from "@/components/ui/Field";
 import { Pagination } from "@/components/ui/Pagination";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { ErrorState } from "@/components/feedback/ErrorState";
+import { SnmpMismatchWarning } from "@/components/snmp/SnmpMismatchWarning";
 import { canManageDepartmentAssets } from "@/lib/constants";
 import {
   firstDayOfMonthIso,
@@ -106,10 +107,21 @@ export function RelevesPage() {
         );
       } else {
         setForm((current) => ({ ...current, lecture_snmp_id: null }));
-        toast.error(
-          "Lecture SNMP impossible",
-          resultat.message || "L'imprimante n'a pas répondu.",
-        );
+        if (
+          resultat.code_erreur === "numero_serie_incoherent" &&
+          resultat.numero_serie_lu &&
+          resultat.numero_serie_attendu
+        ) {
+          toast.error(
+            "Numéro de série SNMP incohérent",
+            "La lecture est bloquée : corrigez la fiche ou l'adresse IP de l'équipement.",
+          );
+        } else {
+          toast.error(
+            "Lecture SNMP impossible",
+            resultat.message || "L'imprimante n'a pas répondu.",
+          );
+        }
       }
     },
     onError: (error) => {
@@ -402,11 +414,32 @@ export function RelevesPage() {
                     <strong>{formatNumber(lecture.compteur)}</strong> pages.
                   </div>
                 )}
-                {lecture && lecture.statut === "ECHEC" && (
-                  <div className="summary-box summary-box--danger">
-                    {lecture.message || "La lecture SNMP a échoué."}
-                  </div>
-                )}
+                {lecture &&
+                  lecture.statut === "ECHEC" &&
+                  lecture.code_erreur === "numero_serie_incoherent" &&
+                  lecture.numero_serie_lu &&
+                  lecture.numero_serie_attendu && (
+                    <SnmpMismatchWarning
+                      equipementId={lecture.investissement.id}
+                      codeInventaire={
+                        lecture.investissement.code_inventaire ||
+                        selectedInvestissement?.code_inventaire
+                      }
+                      numeroSerieLu={lecture.numero_serie_lu}
+                      numeroSerieAttendu={lecture.numero_serie_attendu}
+                      adresseIp={selectedInvestissement?.adresse_ip}
+                      message={lecture.message}
+                      onCorrected={() => setLecture(null)}
+                      onIpChanged={() => setLecture(null)}
+                    />
+                  )}
+                {lecture &&
+                  lecture.statut === "ECHEC" &&
+                  lecture.code_erreur !== "numero_serie_incoherent" && (
+                    <div className="summary-box summary-box--danger">
+                      {lecture.message || "La lecture SNMP a échoué."}
+                    </div>
+                  )}
                 {!lecture && derniereLectureQuery.data?.lecture && (
                   <p className="help-text">
                     Dernière lecture réussie :{" "}

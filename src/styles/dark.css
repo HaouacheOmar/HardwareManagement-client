@@ -181,3 +181,51 @@
   border-color: rgba(251, 191, 36, 0.35);
   background: rgba(251, 191, 36, 0.08);
 }
+
+/* ---------- Alerte d'incohérence SNMP ---------- */
+:root[data-theme="dark"] .snmp-mismatch {
+  border-color: rgba(251, 191, 36, 0.35);
+  border-left-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+}
+
+:root[data-theme="dark"] .snmp-mismatch__icon {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .snmp-mismatch__title {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .snmp-serial {
+  background: rgba(8, 21, 41, 0.55);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .snmp-serial--read {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+:root[data-theme="dark"] .snmp-serial--expected {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(96, 165, 250, 0.08);
+}
+
+:root[data-theme="dark"] .snmp-serial__value {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .snmp-serial--read .snmp-serial__value {
+  color: #fca5a5;
+}
+
+:root[data-theme="dark"] .permission-option {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="dark"] .permission-option:hover {
+  background: rgba(96, 165, 250, 0.1);
+}

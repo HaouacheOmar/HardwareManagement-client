@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -12,14 +12,16 @@ import {
 } from "lucide-react";
 import { typesConsommableApi, typesInvestissementApi } from "@/api/catalog";
 import { affectationsApi, dotationsApi } from "@/api/inventory";
+import { notificationsApi } from "@/api/tracking";
 import { queryKeys } from "@/api/queryKeys";
-import type { Affectation, Dotation } from "@/api/types";
+import type { Affectation, Dotation, NotificationAlerte } from "@/api/types";
 import { useAuth } from "@/contexts/AuthContext";
-import { isItDepartment } from "@/lib/constants";
+import { isItDepartment, isSnmpMismatchHandler } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/format";
 import { EmptyState, LoadingBlock } from "@/components/ui/EmptyState";
+import { SnmpMismatchWarning } from "@/components/snmp/SnmpMismatchWarning";
 
-type NotificationKind = "STOCK" | "AFFECTATION" | "DOTATION";
+type NotificationKind = "STOCK" | "AFFECTATION" | "DOTATION" | "SNMP";
 
 export interface NotificationItem {
   id: string;
@@ -28,6 +30,7 @@ export interface NotificationItem {
   category: string;
   detail: string;
   to?: string;
+  snmp?: NotificationAlerte;
 }
 
 const STORAGE_PREFIX = "hm_read_stock_alerts_";
@@ -100,11 +103,25 @@ function describeDotation(dotation: Dotation): NotificationItem {
   };
 }
 
+function describeSnmpAlert(alerte: NotificationAlerte): NotificationItem {
+  const code = alerte.code_inventaire || alerte.investissement.code_inventaire;
+  return {
+    id: `snmp-${alerte.id}`,
+    kind: "SNMP",
+    label: alerte.titre || "Numéro de série SNMP incohérent",
+    category: "SNMP",
+    detail: `${code}${alerte.designation ? ` · ${alerte.designation}` : ""}`,
+    snmp: alerte,
+  };
+}
+
 export function NotificationsBell() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isIt = isItDepartment(user);
+  const canSeeSnmpAlerts = isSnmpMismatchHandler(user);
   const departementId = user?.departement?.id;
   const [open, setOpen] = useState(false);
   const [readIds, setReadIds] = useState<string[]>(() =>
@@ -156,6 +173,30 @@ export function NotificationsBell() {
     refetchInterval: 60_000,
   });
 
+  const notificationsQuery = useQuery({
+    queryKey: queryKeys.notifications({ page_size: 20 }),
+    queryFn: () => notificationsApi.list({ page_size: 20 }),
+    enabled: canSeeSnmpAlerts,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+
+  const markReadMutation = useMutation({
+    mutationFn: (id: number) => notificationsApi.markRead(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
+  });
+
+  const markAllReadMutation = useMutation({
+    mutationFn: () => notificationsApi.markAllRead(),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: ["tracking", "notifications"] }),
+  });
+
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
@@ -172,10 +213,12 @@ export function NotificationsBell() {
     if (!open) return undefined;
 
     const handleMouseDown = (event: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node | null;
+      if (!target) return;
+      // Les modales d'action SNMP sont rendues dans un portail : ne pas fermer
+      // la cloche pendant que l'utilisateur interagit avec elles.
+      if ((target as Element).closest?.(".modal-overlay")) return;
+      if (containerRef.current && !containerRef.current.contains(target)) {
         setOpen(false);
       }
     };
@@ -193,6 +236,14 @@ export function NotificationsBell() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
+
+  const snmpItems: NotificationItem[] = useMemo(
+    () =>
+      canSeeSnmpAlerts
+        ? (notificationsQuery.data?.results ?? []).map(describeSnmpAlert)
+        : [],
+    [canSeeSnmpAlerts, notificationsQuery.data],
+  );
 
   const stockItems: NotificationItem[] = useMemo(
     () =>
@@ -230,8 +281,8 @@ export function NotificationsBell() {
   );
 
   const items: NotificationItem[] = useMemo(
-    () => [...stockItems, ...movementItems],
-    [stockItems, movementItems],
+    () => [...snmpItems, ...stockItems, ...movementItems],
+    [snmpItems, stockItems, movementItems],
   );
 
   const stockReady =
@@ -246,11 +297,16 @@ export function NotificationsBell() {
       !dotationsQuery.isPending &&
       !affectationsQuery.isError &&
       !dotationsQuery.isError);
-  const queriesReady = stockReady && movementsReady;
+  const snmpReady =
+    !canSeeSnmpAlerts ||
+    (!notificationsQuery.isPending && !notificationsQuery.isError);
+  const queriesReady = stockReady && movementsReady && snmpReady;
 
   useEffect(() => {
     if (!user || !queriesReady) return;
-    const activeIds = new Set(items.map((item) => item.id));
+    const activeIds = new Set(
+      items.filter((item) => item.kind !== "SNMP").map((item) => item.id),
+    );
     setReadIds((prev) => {
       const pruned = prev.filter((id) => activeIds.has(id));
       if (pruned.length === prev.length) return prev;
@@ -262,30 +318,49 @@ export function NotificationsBell() {
   if (!user) return null;
 
   const readSet = new Set(readIds);
-  const unreadCount = items.filter((item) => !readSet.has(item.id)).length;
+  const isItemRead = (item: NotificationItem) =>
+    item.kind === "SNMP"
+      ? Boolean(item.snmp?.est_lue)
+      : readSet.has(item.id);
+  const unreadCount = items.filter((item) => !isItemRead(item)).length;
   const isLoading =
     (isIt && (typesInvQuery.isLoading || typesConsQuery.isLoading)) ||
     (Boolean(departementId) &&
-      (affectationsQuery.isLoading || dotationsQuery.isLoading));
+      (affectationsQuery.isLoading || dotationsQuery.isLoading)) ||
+    (canSeeSnmpAlerts && notificationsQuery.isLoading);
 
-  const markAsRead = (id: string) => {
-    if (readSet.has(id)) return;
+  const markAsRead = (item: NotificationItem) => {
+    if (item.kind === "SNMP") {
+      if (item.snmp && !item.snmp.est_lue && !markReadMutation.isPending) {
+        markReadMutation.mutate(item.snmp.id);
+      }
+      return;
+    }
+    if (readSet.has(item.id)) return;
     setReadIds((prev) => {
-      if (prev.includes(id)) return prev;
-      const next = [...prev, id];
+      if (prev.includes(item.id)) return prev;
+      const next = [...prev, item.id];
       saveReadIds(user.id, next);
       return next;
     });
   };
 
   const markAllAsRead = () => {
-    const next = items.map((item) => item.id);
-    setReadIds(next);
-    saveReadIds(user.id, next);
+    if (snmpItems.some((item) => !item.snmp?.est_lue)) {
+      markAllReadMutation.mutate();
+    }
+    const next = items
+      .filter((item) => item.kind !== "SNMP")
+      .map((item) => item.id);
+    setReadIds((prev) => {
+      const merged = Array.from(new Set([...prev, ...next]));
+      saveReadIds(user.id, merged);
+      return merged;
+    });
   };
 
   const handleItemClick = (item: NotificationItem) => {
-    markAsRead(item.id);
+    markAsRead(item);
     if (item.to) {
       setOpen(false);
       navigate(item.to);
@@ -293,9 +368,11 @@ export function NotificationsBell() {
   };
 
   const emptyTitle = isIt ? "Aucune alerte" : "Aucune notification";
-  const emptyText = isIt
-    ? "Aucune alerte de stock ni affectation reçue pour votre département."
-    : "Aucune affectation ou dotation reçue pour votre département.";
+  const emptyText = canSeeSnmpAlerts
+    ? "Aucune alerte de stock, de mouvement ou d'incohérence SNMP reçue."
+    : isIt
+      ? "Aucune alerte de stock ni affectation reçue pour votre département."
+      : "Aucune affectation ou dotation reçue pour votre département.";
 
   return (
     <div className="notif-menu" ref={containerRef}>
@@ -366,13 +443,71 @@ export function NotificationsBell() {
             ) : (
               <div className="notif-list">
                 {items.map((item) => {
-                  const isRead = readSet.has(item.id);
+                  const isRead = isItemRead(item);
                   const ItemIcon =
-                    item.kind === "AFFECTATION"
-                      ? ArrowRightLeft
-                      : item.kind === "DOTATION"
-                        ? PackageCheck
-                        : AlertTriangle;
+                    item.kind === "SNMP"
+                      ? AlertTriangle
+                      : item.kind === "AFFECTATION"
+                        ? ArrowRightLeft
+                        : item.kind === "DOTATION"
+                          ? PackageCheck
+                          : AlertTriangle;
+
+                  if (item.kind === "SNMP" && item.snmp) {
+                    const alerte = item.snmp;
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          "notif-item notif-item--snmp",
+                          isRead ? "notif-item--read" : "notif-item--unread",
+                        )}
+                        onClick={() => markAsRead(item)}
+                      >
+                        <div className="notif-item__head">
+                          <span className="notif-item__icon">
+                            <ItemIcon size={16} />
+                          </span>
+                          <span className="notif-item__body">
+                            <span className="notif-item__top">
+                              <span className="notif-item__title">
+                                {item.label}
+                              </span>
+                              <span className="notif-item__tag">
+                                {item.category}
+                              </span>
+                            </span>
+                            <span className="notif-item__meta">
+                              {item.detail}
+                            </span>
+                          </span>
+                          <span className="notif-item__status" aria-hidden="true">
+                            {isRead ? (
+                              <Check size={14} className="notif-item__check" />
+                            ) : (
+                              <span className="notif-item__dot" />
+                            )}
+                          </span>
+                        </div>
+                        <div onClick={(event) => event.stopPropagation()}>
+                          <SnmpMismatchWarning
+                            equipementId={alerte.investissement.id}
+                            codeInventaire={
+                              alerte.code_inventaire ||
+                              alerte.investissement.code_inventaire
+                            }
+                            numeroSerieLu={alerte.numero_serie_lu}
+                            numeroSerieAttendu={alerte.numero_serie_attendu}
+                            adresseIp={alerte.adresse_ip}
+                            message={alerte.message}
+                            compact
+                            onBeforeAction={() => markAsRead(item)}
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+
                   return (
                     <button
                       type="button"

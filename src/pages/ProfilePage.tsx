@@ -19,7 +19,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
-import { ROLE_LABELS, ROLE_TONES } from "@/lib/constants";
+import { getRoleLabelForUser, getRoleTone } from "@/lib/constants";
 import { formatDate, getInitials } from "@/lib/format";
 
 interface PasswordForm {
@@ -99,7 +99,7 @@ export function ProfilePage() {
               <p className="profile-card__name">{user.nom_complet}</p>
               <p className="profile-card__email">{user.email}</p>
               <div className="profile-card__badges">
-                <Badge tone={ROLE_TONES[user.role]}>{ROLE_LABELS[user.role]}</Badge>
+                <Badge tone={getRoleTone(user.role)}>{getRoleLabelForUser(user)}</Badge>
                 {user.departement.est_service_it && (
                   <Badge tone="info">Service informatique</Badge>
                 )}
@@ -140,7 +140,7 @@ export function ProfilePage() {
               <DetailGrid>
                 <DetailItem label="Nom" value={user.nom} />
                 <DetailItem label="Prénom" value={user.prenom} />
-                <DetailItem label="Rôle" value={ROLE_LABELS[user.role]} />
+                <DetailItem label="Rôle" value={getRoleLabelForUser(user)} />
                 <DetailItem label="Département" value={user.departement.nom_departement} />
                 <DetailItem label="Code" value={user.departement.code_departement} />
                 <DetailItem

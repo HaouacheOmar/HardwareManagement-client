@@ -1,5 +1,7 @@
 import { get, post } from "./client";
 import type {
+  ChangerAdresseIpSnmpPayload,
+  CorrigerFicheSnmpPayload,
   DiagnosticPayload,
   InstallationConsommable,
   InstallationEquipementPayload,
@@ -7,6 +9,7 @@ import type {
   Investissement,
   LectureSNMP,
   ListParams,
+  NotificationAlerte,
   Paginated,
   ReleveCompteur,
   RelevePayload,
@@ -54,6 +57,22 @@ export const relevesApi = {
       "/tracking/releves-compteur/derniere-lecture/",
       { investissement_id: investissementId },
     ),
+};
+
+export const notificationsApi = {
+  list: (params?: ListParams) =>
+    get<Paginated<NotificationAlerte>>("/tracking/notifications/", params),
+  markRead: (id: number) =>
+    post<NotificationAlerte>(`/tracking/notifications/${id}/lire/`),
+  markAllRead: () =>
+    post<{ detail: string }>("/tracking/notifications/tout-lire/"),
+};
+
+export const snmpCorrectionsApi = {
+  corrigerFiche: (id: number, payload: CorrigerFicheSnmpPayload = {}) =>
+    post<Investissement>(`/tracking/equipements/${id}/corriger-fiche/`, payload),
+  changerAdresseIp: (id: number, payload: ChangerAdresseIpSnmpPayload) =>
+    post<Investissement>(`/tracking/equipements/${id}/changer-adresse-ip/`, payload),
 };
 
 export const retoursApi = {

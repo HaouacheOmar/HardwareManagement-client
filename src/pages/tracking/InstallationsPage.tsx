@@ -36,12 +36,13 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { Tabs } from "@/components/ui/Tabs";
 import { DetailGrid, DetailItem } from "@/components/ui/DetailGrid";
 import { ErrorState } from "@/components/feedback/ErrorState";
+import { SnmpMismatchWarning } from "@/components/snmp/SnmpMismatchWarning";
 import {
   CATEGORIE_INVESTISSEMENT_LABELS,
   STATUT_INVESTISSEMENT_LABELS,
   STATUT_INVESTISSEMENT_TONES,
   canManageDepartmentAssets,
-  canManageStock,
+  canRetireConsommable,
 } from "@/lib/constants";
 import { formatDateTime, formatNumber } from "@/lib/format";
 
@@ -88,7 +89,7 @@ export function InstallationsPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const canInstall = canManageDepartmentAssets(user);
-  const canRetire = canManageStock(user);
+  const canRetire = canRetireConsommable(user);
 
   const [section, setSection] = useState<"equipements" | "consommables">(
     "equipements",
@@ -126,6 +127,10 @@ export function InstallationsPage() {
     null,
   );
   const [testingRowId, setTestingRowId] = useState<number | null>(null);
+  const [quickTestMismatch, setQuickTestMismatch] = useState<{
+    equipement: Investissement;
+    resultat: ResultatTestSNMP;
+  } | null>(null);
 
   const query = useQuery({
     queryKey: queryKeys.installations({
@@ -245,6 +250,12 @@ export function InstallationsPage() {
           `SNMP OK · ${equipement.code_inventaire}`,
           `Réponse en ${resultat.duree_ms} ms${suffix}.`,
         );
+      } else if (
+        resultat.code_erreur === "numero_serie_incoherent" &&
+        resultat.numero_serie_lu &&
+        resultat.numero_serie_attendu
+      ) {
+        setQuickTestMismatch({ equipement, resultat });
       } else {
         toast.error(
           `Échec SNMP · ${equipement.code_inventaire}`,
@@ -1063,18 +1074,68 @@ export function InstallationsPage() {
                     </div>
                   )}
 
-                  {snmpTestResult && snmpTestResult.statut === "ECHEC" && (
-                    <div className="summary-box summary-box--danger" role="alert">
-                      <strong>Échec du test SNMP</strong> ({snmpTestResult.duree_ms} ms)
-                      {" — "}
-                      {snmpTestResult.message}
-                    </div>
-                  )}
+                  {snmpTestResult &&
+                    snmpTestResult.statut === "ECHEC" &&
+                    snmpTestResult.code_erreur === "numero_serie_incoherent" &&
+                    snmpTestResult.numero_serie_lu &&
+                    snmpTestResult.numero_serie_attendu && (
+                      <SnmpMismatchWarning
+                        equipementId={equipementForm.investissement_id}
+                        codeInventaire={
+                          selectedEquipement?.code_inventaire ??
+                          editingEquipement?.code_inventaire
+                        }
+                        numeroSerieLu={snmpTestResult.numero_serie_lu}
+                        numeroSerieAttendu={snmpTestResult.numero_serie_attendu}
+                        adresseIp={
+                          equipementForm.adresse_ip ||
+                          selectedEquipement?.adresse_ip
+                        }
+                        message={snmpTestResult.message}
+                        onCorrected={() => setSnmpTestResult(null)}
+                        onIpChanged={() => setSnmpTestResult(null)}
+                      />
+                    )}
+
+                  {snmpTestResult &&
+                    snmpTestResult.statut === "ECHEC" &&
+                    snmpTestResult.code_erreur !== "numero_serie_incoherent" && (
+                      <div className="summary-box summary-box--danger" role="alert">
+                        <strong>Échec du test SNMP</strong> ({snmpTestResult.duree_ms} ms)
+                        {" — "}
+                        {snmpTestResult.message}
+                      </div>
+                    )}
                 </>
               )}
             </div>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={quickTestMismatch !== null}
+        onClose={() => setQuickTestMismatch(null)}
+        title="Test SNMP — incohérence de numéro de série"
+        subtitle={quickTestMismatch?.equipement.code_inventaire}
+        footer={
+          <Button variant="ghost" onClick={() => setQuickTestMismatch(null)}>
+            Fermer
+          </Button>
+        }
+      >
+        {quickTestMismatch && (
+          <SnmpMismatchWarning
+            equipementId={quickTestMismatch.equipement.id}
+            codeInventaire={quickTestMismatch.equipement.code_inventaire}
+            numeroSerieLu={quickTestMismatch.resultat.numero_serie_lu}
+            numeroSerieAttendu={quickTestMismatch.resultat.numero_serie_attendu}
+            adresseIp={quickTestMismatch.equipement.adresse_ip}
+            message={quickTestMismatch.resultat.message}
+            onCorrected={() => setQuickTestMismatch(null)}
+            onIpChanged={() => setQuickTestMismatch(null)}
+          />
+        )}
       </Modal>
 
       <Modal
